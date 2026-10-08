@@ -1,6 +1,6 @@
 # TimeWork System Memory
 
-อัปเดตล่าสุด: 4 กันยายน 2569
+อัปเดตล่าสุด: 8 ตุลาคม 2569
 
 ## สถานะที่ส่งมอบ
 
@@ -10,7 +10,7 @@
 - LINE webhook อยู่ที่ `/webhooks/line` และตรวจ HMAC SHA256 signature จาก `LINE_CHANNEL_SECRET`
 - `LINE_CHANNEL_ACCESS_TOKEN` ถูกส่งเข้า API container แล้ว
 - หน้า Dashboard ใช้ Bootstrap 5 จาก CDN เสิร์ฟจาก `public/index.html`
-- Dashboard และ `/api` ทุกเส้นทางต้องยืนยันตัวตนด้วย `ADMIN_API_KEY` รับได้ทั้ง Basic auth และ header `x-admin-key` ยกเว้น `/health` และ `/webhooks/line`
+- ผู้ใช้จริงเข้าระบบด้วยบัญชีที่ `/login` แล้วได้ session cookie · `ADMIN_API_KEY` ยังรับได้ทาง header `x-admin-key` หรือ Basic auth (ใช้ส่วนรหัสผ่าน) สำหรับสคริปต์ มีสิทธิ์เท่า admin · เส้นทางที่ไม่ต้องยืนยันตัวตนคือ `PUBLIC_PATHS` ใน `src/server.ts` ได้แก่ `/health` `/webhooks/line` `/login` `/login.html` `/reset` `/auth/login` `/auth/logout` `/auth/register` `/auth/forgot` `/auth/reset` `/auth/reset/check` `/liff` `/liff.html` `/liff/pay` `/liff/advance` `/liff/expense` `/api/liff/config` `/api/liff/status` `/api/liff/check-in` `/api/liff/summary` `/api/liff/expenses` `/api/liff/expenses/cancel` `/api/liff/expenses/photo` · เส้นทาง `/api/liff/*` ยืนยันด้วย access token ของ LINE แทน
 
 ## โครงสร้างข้อมูลปัจจุบัน
 
@@ -109,6 +109,20 @@
 | Method | Path | หน้าที่ |
 | --- | --- | --- |
 | GET | `/health` | ตรวจบริการ |
+| GET | `/login` | หน้าเข้าสู่ระบบ สมัคร และลืมรหัสผ่าน (`public/login.html`) |
+| GET | `/reset` | หน้าตั้งรหัสผ่านใหม่จากลิงก์ ใช้ไฟล์เดียวกับ `/login` |
+| POST | `/auth/login` | เข้าสู่ระบบ ได้ session cookie อายุ 12 ชั่วโมง หรือ 30 วันถ้าติ๊กจดจำ · กรอกผิด 5 ครั้งล็อก 15 นาที · จำกัด 20 ครั้งต่อ 5 นาทีต่อ IP |
+| POST | `/auth/logout` | ลบ session ที่ใช้อยู่ |
+| POST | `/auth/register` | ส่งคำขอสมัคร ได้สถานะรออนุมัติ · อีเมลซ้ำตอบเหมือนสำเร็จแต่ไม่สร้างแถวใหม่ · จำกัด 5 ครั้งต่อชั่วโมงต่อ IP |
+| POST | `/auth/forgot` | ออกลิงก์ตั้งรหัสใหม่อายุ 30 นาที ส่งทาง LINE ถ้าผูกไว้ ไม่งั้นเขียนลง log · ตอบสำเร็จเสมอ · จำกัด 5 ครั้งต่อชั่วโมงต่อ IP |
+| POST | `/auth/reset/check` | ตรวจว่าลิงก์ตั้งรหัสยังใช้ได้ คืนอีเมลของบัญชี |
+| POST | `/auth/reset` | ตั้งรหัสใหม่ ลิงก์ใช้ได้ครั้งเดียว แล้วลบ session ทุกอุปกรณ์ของบัญชีนั้น |
+| GET | `/api/me` | ตัวตน บทบาท และสิทธิ์รายหน้าของคนที่เข้าระบบอยู่ หน้าเว็บใช้ซ่อนเมนู |
+| GET | `/api/admins` | บัญชีผู้ดูแลที่เปิดใช้งานและที่ปิดไว้ |
+| GET | `/api/admins/requests` | คำขอสมัครที่รออนุมัติ |
+| PATCH | `/api/admins/:id` | อนุมัติ ปฏิเสธ เปิดปิดบัญชี เปลี่ยนบทบาท แผนก และ LINE · ต้องเหลือผู้ดูแลระบบที่เปิดอยู่อย่างน้อย 1 บัญชี · หัวหน้าแผนกต้องมีแผนก · ปิดบัญชีหรือเปลี่ยนบทบาทแล้วลบ session ทันที |
+| GET | `/api/role-permissions` | ตารางสิทธิ์ เมนู × บทบาท |
+| PATCH | `/api/role-permissions` | เปลี่ยนระดับสิทธิ์ทีละช่อง แก้แถวของผู้ดูแลระบบไม่ได้ |
 | GET | `/api/employees` | รายชื่อพนักงาน |
 | POST | `/api/employees` | เพิ่มพนักงาน |
 | PATCH | `/api/employees/:id` | แก้ไขรายละเอียดพนักงาน กะ และสถานะใช้งาน |
@@ -129,6 +143,10 @@
 | GET | `/api/time-logs/manual?from=&to=` | รายการเวลาที่ผู้ดูแลเติมย้อนหลัง |
 | POST | `/api/time-logs/manual` | เติมเวลาเข้าหรือออกย้อนหลัง |
 | DELETE | `/api/time-logs/manual/:id` | ลบเวลาที่เติมย้อนหลัง |
+| GET | `/liff` | หน้าพนักงานใน LINE หน้าลงเวลา ใช้ไฟล์ `public/liff.html` |
+| GET | `/liff/pay` | หน้าค่าตอบแทนของพนักงาน ไฟล์เดียวกัน เลือกหน้าจาก path |
+| GET | `/liff/advance` | หน้าเงินที่เบิกของพนักงาน ไฟล์เดียวกัน เลือกหน้าจาก path |
+| GET | `/liff/expense` | หน้าส่งค่าใช้จ่ายของพนักงาน ไฟล์เดียวกัน เลือกหน้าจาก path |
 | GET | `/api/liff/config` | LIFF ID สำหรับหน้า LIFF เปิดได้โดยไม่ต้องมีคีย์ |
 | POST | `/api/liff/status` | สถานะวันนี้ของพนักงาน ยืนยันด้วย access token ของ LINE |
 | POST | `/api/liff/check-in` | ลงเวลาเข้าหรือออกพร้อมพิกัด |
@@ -136,7 +154,7 @@
 | POST | `/api/liff/expenses` | พนักงานส่งรายการค่าใช้จ่าย ต้องมีสิทธิ์ |
 | POST | `/api/liff/expenses/cancel` | พนักงานลบรายการของตัวเองที่ยังรอตรวจ พร้อมลบไฟล์รูป |
 | POST | `/api/liff/expenses/photo` | พนักงานขอดูรูปใบเสร็จของรายการตัวเอง ใช้ POST เพราะต้องส่ง access token |
-| GET | `/api/expenses/:id/photo` | ผู้ดูแลเปิดรูปใบเสร็จ อยู่หลัง ADMIN_API_KEY ตามปกติ |
+| GET | `/api/expenses/:id/photo` | ผู้ดูแลเปิดรูปใบเสร็จ ต้องเข้าระบบและมีสิทธิ์ดูหน้า `expenses` ตาม `ROUTE_PERMISSIONS` |
 | GET | `/api/expenses/categories` | ประเภทค่าใช้จ่ายที่ระบบรับ |
 | GET | `/api/expenses?from=&to=&status=` | รายการค่าใช้จ่ายสำหรับผู้ดูแล |
 | PATCH | `/api/expenses/:id` | อนุมัติ ไม่อนุมัติ หรือกลับเป็นรอตรวจ |
@@ -149,6 +167,10 @@
 | GET | `/api/employee-types` | ประเภทพนักงานพร้อมจำนวนคนในแต่ละประเภท |
 | POST | `/api/employee-types` | เพิ่มประเภทพนักงาน |
 | PATCH | `/api/employee-types/:id` | แก้ไขประเภทพนักงานและอัตราค่าตอบแทน |
+| GET | `/api/settings/notify` | ค่าตั้งการแจ้งสรุปประจำวัน ไม่คืน LINE id จริง |
+| PUT | `/api/settings/notify` | ตั้งผู้รับ เวลาที่ส่ง และเปิดปิดการแจ้งเตือน |
+| GET | `/api/settings/notify/preview` | ข้อความสรุปของวันนั้น ไม่ส่งจริง |
+| POST | `/api/settings/notify/test` | ส่งข้อความสรุปเข้า LINE ของผู้รับทันที |
 | GET | `/api/payroll?from=&to=&employeeId=` | คำนวณค่าจ้างตามช่วงวันที่ |
 | GET | `/api/ot?from=&to=` | รายการ OT รายวันพร้อมสถานะอนุมัติ |
 | PUT | `/api/ot/approve` | อนุมัติหรือแก้นาที OT ของวันนั้น |
@@ -157,6 +179,9 @@
 | GET | `/api/payroll/entries?from=&to=&kind=` | รายการเบิกและจ่ายเงิน |
 | POST | `/api/payroll/entries` | บันทึกการเบิกหรือการจ่ายเงิน |
 | DELETE | `/api/payroll/entries/:id` | ลบรายการเบิกหรือจ่ายเงิน |
+| GET | `/api/payroll/entries/:id/allocations` | การจ่ายครั้งนั้นไปปิดรายการไหนบ้าง |
+| GET | `/api/payruns/outstanding?employeeId=&asOf=` | รายการค้างจ่ายของพนักงานคนหนึ่งถึงวันที่ `asOf` พร้อมยอดเงินที่จ่ายไว้แล้วแต่ยังไม่ระบุรายการ (`credit`) |
+| POST | `/api/payruns` | บันทึกการจ่ายจากรายการที่เลือก คิดรายการใหม่ด้วย `asOf` ไม่ใช่ `payDate` · หักเงินที่จ่ายไว้แล้วก่อน แล้วสร้างการโอนใหม่เฉพาะส่วนที่ขาด |
 | GET | `/api/leaves/types` | ประเภทการลาที่ระบบรับ |
 | GET | `/api/leaves?from=&to=` | รายการลาในช่วงวันที่ |
 | POST | `/api/leaves` | บันทึกการลาเป็นช่วงวันที่ |
@@ -166,7 +191,7 @@
 | GET | `/api/time-logs/today` | รายการวันนี้ |
 | POST | `/webhooks/line` | รับเหตุการณ์จาก LINE |
 
-ทุกเส้นทางต้องส่ง `ADMIN_API_KEY` ยกเว้น `/health` และ `/webhooks/line`
+ผู้ใช้จริงต้องเข้าระบบที่ `/login` ก่อน แล้วสิทธิ์ของแต่ละเส้นทางตัดสินด้วย `ROUTE_PERMISSIONS` ใน `src/server.ts` · สคริปต์ส่ง `ADMIN_API_KEY` ทาง header `x-admin-key` หรือ Basic auth แทนได้ มีสิทธิ์เท่า admin · เส้นทางที่ไม่ต้องยืนยันตัวตนดูที่ `PUBLIC_PATHS`
 
 ## ระบบบัญชีผู้ดูแล
 
@@ -242,7 +267,7 @@
 - `otDailySql()` เป็นแหล่งเดียวของการคำนวณ OT รายวัน ใช้ทั้ง `/api/ot` และ bulk approve
 - `computePayroll()` เป็นแหล่งเดียวของการคำนวณค่าจ้าง ใช้ทั้ง `/api/payroll` ของผู้ดูแลและ `/api/liff/summary` ของพนักงาน ตัวเลขจึงตรงกันเสมอ
 - `/api/liff/status` ส่ง `can_submit_expense` มาด้วยตั้งแต่โหลดแรก ไม่อย่างนั้นแท็บค่าใช้จ่ายจะไม่โผล่จนกว่าจะกดแท็บอื่น เคยเป็นบั๊กจริงที่เทสต์จับได้
-- หน้าผู้ดูแลแยกเมนูการเงินเป็น `#pay` `#advance` `#expenses` แล้ว (เมนู `#payroll` กับ `#permissions` ถูกลบ) ทั้งสามใช้ `financeMonth` ร่วมกัน แล้วเขียนลง hidden input `payrollFrom`/`payrollTo` ที่ตัวโหลดเดิมอ่านอยู่ จึงไม่ต้องแก้ query ของ loader
+- หน้าผู้ดูแลแยกเมนูการเงินเป็น `#pay` `#advance` `#payrun` `#expenses` แล้ว (เมนู `#payroll` กับ `#permissions` ถูกลบ) สามหน้าคือ `#pay` `#advance` `#expenses` ใช้ `financeMonth` ร่วมกัน แล้วเขียนลง hidden input `payrollFrom`/`payrollTo` ที่ตัวโหลดเดิมอ่านอยู่ จึงไม่ต้องแก้ query ของ loader · `#payrun` ไม่ได้ใช้ `financeMonth` และไม่อยู่ใน `FINANCE_PAGES` เพราะนับยอดค้างต่อเนื่องถึงวันที่ในช่อง `payrunAsOf` ของตัวเอง
 - `financeMonth` ประกาศเป็นสตริงว่างก่อน แล้วค่อยเติมค่าใน `applyFinanceMonth()` เพราะบล็อกนี้อยู่เหนือ `const bangkokToday` ในไฟล์ ถ้าเรียกตอนประกาศจะได้ TDZ error ทั้งหน้าพัง (เจอจริงตอนเทสต์)
 - `baht()` ในหน้าผู้ดูแลเปลี่ยนเป็นทศนิยม 2 ตำแหน่งเสมอ ไม่ใช่ `formatMoney` แล้ว ให้ตรงกับดีไซน์และหน้า LINE · `formatMoney` (ทศนิยม 0–2) ยังใช้กับหน้าอื่นเหมือนเดิม
 - หน้าพนักงานแยกเป็น 4 URL แล้ว ไม่มีแถบแท็บ ริชเมนูเป็นตัวนำทาง `liff.html` เลือกหน้าจาก path ก่อน แล้วค่อย `?p=` แล้วค่อย hash ฝั่ง server ต้องใส่ `/liff/pay` `/liff/advance` `/liff/expense` ใน `PUBLIC_PATHS` ด้วย ไม่อย่างนั้นจะโดนถามรหัสผู้ดูแล
