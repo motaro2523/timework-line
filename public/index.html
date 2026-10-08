@@ -14,6 +14,77 @@
     .stat-card .stat-label { font-size:13px; color:#607d8b; }
     .stat-card .stat-value { font-size:24px; font-weight:700; }
     .perm-row { border:1px solid #eceff1; border-radius:12px; padding:10px 12px; }
+    /* ===== หน้าภาพรวม ===== */
+    :root { --ov-ontime:#087e45; --ov-late:#c98a00; --ov-absent:#8e9cab; }
+    .mobile-topbar { position:sticky; top:0; z-index:1020; display:flex; align-items:center; gap:.6rem;
+      background:#fff; margin:-1rem -1rem 1rem; padding:.6rem 1rem; border-bottom:1px solid #e8edf2; }
+    .mobile-brand { font-weight:700; font-size:1.15rem; color:#087e45; text-decoration:none; display:flex; align-items:center; gap:.35rem; }
+    .me-avatar { width:40px; height:40px; border-radius:50%; border:0; background:#e4f3ea; color:#087e45;
+      font-weight:700; display:inline-grid; place-items:center; }
+    .me-avatar-sm { width:26px; height:26px; font-size:.8rem; }
+    .dept-select { display:flex; align-items:center; gap:.5rem; background:#fff; border:1px solid #dee2e6;
+      border-radius:.375rem; padding:0 .25rem 0 .75rem; margin:0; }
+    .dept-select > span { color:#78909c; font-size:.85rem; white-space:nowrap; }
+    .dept-select .form-select { border:0; box-shadow:none; padding-left:.25rem; min-width:10rem; font-weight:600; }
+    .ov-big { font-size:2rem; font-weight:700; line-height:1.2; }
+    .ov-big small { font-size:1rem; font-weight:400; color:#607d8b; }
+    .ov-icon { width:44px; height:44px; border-radius:12px; place-items:center; font-size:1.25rem; flex-shrink:0; }
+    .ov-icon-green { background:#d7f2e3; color:#087e45; } .ov-icon-amber { background:#fff3cd; color:#7a4f01; }
+    .ov-icon-red { background:#fde0e0; color:#b3261e; } .ov-icon-violet { background:#ede7f6; color:#4527a0; }
+    .ov-icon-blue { background:#e3f2fd; color:#01579b; } .ov-icon-grey { background:#eceff1; color:#546e7a; }
+    .min-w-0 { min-width:0; }
+    @media (max-width:767.98px) { .hide-mobile, .dept-select { display:none !important; } }
+    .ov-progress { height:6px; border-radius:6px; background:#eceff1; overflow:hidden; }
+    .ov-progress > span { display:block; height:100%; background:#087e45; border-radius:6px; transition:width .3s; }
+    .ov-note { font-size:.82rem; color:#607d8b; margin-top:.5rem; }
+    .ov-note-amber { color:#7a4f01; } .ov-note-red { color:#b3261e; }
+    .ov-tabs { background:#f4f7fb; border-radius:12px; padding:4px; display:flex; gap:4px; overflow-x:auto; margin-bottom:1rem; }
+    .ov-tabs button { border:0; background:transparent; color:#607d8b; font-weight:600; padding:8px 14px;
+      border-radius:9px; white-space:nowrap; font-size:.9rem; }
+    .ov-tabs button.active { background:#fff; color:#087e45; box-shadow:0 1px 3px rgba(29,47,64,.08); }
+    .ov-tabs .cnt { display:inline-block; min-width:1.4rem; padding:0 .4rem; border-radius:1rem; background:#e3e8ee;
+      color:#546e7a; font-size:.75rem; margin-left:.3rem; text-align:center; }
+    .ov-tabs button.active .cnt { background:#087e45; color:#fff; }
+    .ov-avatar { width:40px; height:40px; border-radius:50%; background:#e4f3ea; color:#087e45; font-weight:700;
+      display:grid; place-items:center; flex-shrink:0; }
+    .ov-pill { display:inline-block; padding:.2rem .6rem; border-radius:1rem; font-size:.78rem; font-weight:600; white-space:nowrap; }
+    .ov-pill-missing { background:#fde0e0; color:#b3261e; } .ov-pill-late { background:#fff3cd; color:#7a4f01; }
+    .ov-pill-outside { background:#e3f2fd; color:#01579b; } .ov-pill-working { background:#d7f2e3; color:#0b5f38; }
+    .ov-pill-out, .ov-pill-off { background:#eceff1; color:#546e7a; }
+    .ov-pill-waiting { background:#ede7f6; color:#4527a0; } .ov-pill-leave { background:#f3e5f5; color:#6a1b9a; }
+    .ov-sub { font-size:.82rem; color:#78909c; }
+    .ov-link { color:#087e45; font-weight:600; text-decoration:none; }
+    .ov-link:hover { text-decoration:underline; }
+    .ov-person { display:flex; gap:.85rem; align-items:flex-start; padding:.9rem 1rem; border-top:1px solid #eceff1; }
+    .todo-item { display:flex; align-items:center; gap:.85rem; padding:.8rem .9rem; border-radius:12px;
+      background:#f7f9fc; text-decoration:none; color:#263238; }
+    .todo-item:hover, .todo-item:focus-visible { background:#eef3f8; color:#263238; }
+    .todo-icon { width:40px; height:40px; border-radius:10px; display:grid; place-items:center; font-size:1.1rem; flex-shrink:0; }
+    .todo-count { font-size:1.35rem; font-weight:700; margin-left:auto; padding-left:.5rem; }
+    .todo-item.zero .todo-count { color:#b0bec5; }
+    .todo-item .bi-chevron-right { color:#b0bec5; }
+    .ov-notify { display:flex; align-items:center; gap:.6rem; background:#e4f3ea; color:#0b5f38; border-radius:12px;
+      padding:.7rem .9rem; font-size:.85rem; margin-top:.75rem; }
+    .ov-feed { display:flex; gap:1rem; padding:.8rem 0; border-bottom:1px solid #eceff1; }
+    .ov-feed:last-child { border-bottom:0; }
+    .ov-feed time { font-weight:700; min-width:3rem; font-variant-numeric:tabular-nums; }
+    .ov-legend { display:flex; gap:.9rem; font-size:.82rem; color:#546e7a; }
+    .ov-legend i { display:inline-block; width:.7rem; height:.7rem; border-radius:3px; margin-right:.3rem; vertical-align:-1px; }
+    .ov-chart { display:flex; align-items:stretch; gap:.5rem; position:relative; }
+    .ov-day { flex:1; display:flex; flex-direction:column; align-items:center; gap:.4rem; min-width:0;
+      background:transparent; border:0; padding:0; border-radius:8px; }
+    .ov-day:focus-visible { outline:2px solid #087e45; outline-offset:2px; }
+    .ov-day .top { font-size:.8rem; font-weight:700; color:#37474f; font-variant-numeric:tabular-nums; }
+    .ov-day .top.off { color:#90a4ae; font-weight:600; }
+    .ov-day .track { height:150px; width:100%; max-width:46px; display:flex; flex-direction:column-reverse; gap:2px; }
+    .ov-day .seg { width:100%; }
+    .ov-day .seg:last-child { border-radius:4px 4px 0 0; }
+    .ov-day .x { font-size:.8rem; color:#78909c; padding:.1rem .45rem; border-radius:.5rem; }
+    .ov-day .x.today { background:#e4f3ea; color:#087e45; font-weight:700; }
+    .ov-tip { position:absolute; z-index:5; background:#263238; color:#fff; font-size:.8rem; border-radius:8px;
+      padding:.45rem .65rem; pointer-events:none; white-space:nowrap; }
+    .ov-dot { display:inline-block; width:.5rem; height:.5rem; border-radius:50%; background:#087e45; margin-right:.35rem; }
+    @media (prefers-reduced-motion: reduce) { .ov-progress > span { transition:none; } }
     .legend-dot { display:inline-block; width:.75rem; height:.75rem; border-radius:.25rem; margin-right:.35rem; vertical-align:-1px; }
     .level-cell { border:0; width:100%; border-radius:9px; padding:8px 6px; font-size:.85rem; font-weight:600; }
     .level-edit { background:#d7f2e3; color:#0b5f38; }
@@ -111,14 +182,29 @@
     </aside>
 
     <main class="flex-grow-1 p-3 p-lg-4">
-      <header class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-        <div class="d-flex align-items-start gap-2">
-          <button class="btn btn-outline-secondary d-md-none" id="sidebarToggle" aria-label="เปิดเมนู" aria-expanded="false"><i class="bi bi-list"></i></button>
-          <div>
+      <!-- แถบบนของมือถือ จอใหญ่ใช้หัวหน้าเว็บด้านล่างแทน -->
+      <div class="mobile-topbar d-md-none">
+        <button class="btn btn-outline-secondary" id="sidebarToggle" aria-label="เปิดเมนู" aria-expanded="false"><i class="bi bi-list"></i></button>
+        <a class="mobile-brand" href="#overview"><i class="bi bi-clock-history"></i>TimeWork</a>
+        <button class="btn btn-outline-secondary ms-auto" id="mobileRefreshBtn" aria-label="รีเฟรช"><i class="bi bi-arrow-clockwise"></i></button>
+        <div class="dropdown">
+          <button class="me-avatar" data-bs-toggle="dropdown" id="mobileMeBtn" aria-label="บัญชีของฉัน"><span id="mobileMeInitial">·</span></button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li class="px-3 py-2">
+              <div class="fw-semibold" id="mobileMeName">—</div>
+              <div class="small text-secondary" id="mobileMeEmail">—</div>
+            </li>
+            <li><hr class="dropdown-divider"></li>
+            <li><button class="dropdown-item text-danger" data-logout><i class="bi bi-box-arrow-right me-2"></i>ออกจากระบบ</button></li>
+          </ul>
+        </div>
+      </div>
+
+      <header class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-2">
+        <div>
           <h1 class="h3 fw-bold mb-1" id="pageTitle">ภาพรวมวันนี้</h1>
           <p class="text-secondary mb-0" id="pageSubtitle">กำลังโหลดวันที่...</p>
           <small class="text-secondary" id="lastUpdated"></small>
-          </div>
         </div>
         <div class="d-flex gap-2 align-items-start flex-wrap">
           <div class="d-none bg-white rounded-3 d-flex align-items-center gap-1 p-1 shadow-sm" id="monthPicker">
@@ -126,9 +212,19 @@
             <span class="fw-semibold text-center px-2" id="monthLabel" style="min-width:8.5rem"></span>
             <button class="btn btn-sm btn-outline-secondary" id="monthNextBtn" aria-label="เดือนถัดไป"><i class="bi bi-chevron-right"></i></button>
           </div>
-          <div class="dropdown">
-            <button class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" id="meButton">
-              <i class="bi bi-person-circle me-1"></i><span id="meName">กำลังโหลด</span>
+          <label class="dept-select d-none" id="overviewDeptWrap">
+            <span>แผนก</span>
+            <select class="form-select" id="overviewDepartment" aria-label="แผนก"><option value="">ทุกแผนก</option></select>
+          </label>
+          <button class="btn btn-outline-secondary d-none d-md-inline-flex align-items-center" id="refreshBtn"><i class="bi bi-arrow-clockwise"></i><span class="ms-1">รีเฟรช</span></button>
+          <button class="btn btn-success" id="addEmployeeBtn"><i class="bi bi-person-plus-fill me-1"></i>เพิ่มพนักงาน</button>
+          <button class="btn btn-success d-none" id="addShiftBtn"><i class="bi bi-plus-circle me-1"></i>เพิ่มกะ</button>
+          <button class="btn btn-success d-none" id="addDeptBtn"><i class="bi bi-plus-circle me-1"></i>เพิ่มแผนก</button>
+          <button class="btn btn-outline-success d-none" id="addSiteBtn"><i class="bi bi-geo-alt me-1"></i>เพิ่มสถานที่ทำงาน</button>
+          <button class="btn btn-outline-success d-none" id="addTypeBtn"><i class="bi bi-plus-circle me-1"></i>เพิ่มประเภทพนักงาน</button>
+          <div class="dropdown d-none d-md-block">
+            <button class="btn btn-outline-secondary dropdown-toggle d-flex align-items-center gap-2" data-bs-toggle="dropdown" id="meButton">
+              <span class="me-avatar me-avatar-sm" id="meInitial">·</span><span id="meName">กำลังโหลด</span>
             </button>
             <ul class="dropdown-menu dropdown-menu-end">
               <li class="px-3 py-2">
@@ -137,36 +233,125 @@
                 <span class="badge mt-1" id="meRole">—</span>
               </li>
               <li><hr class="dropdown-divider"></li>
-              <li><button class="dropdown-item text-danger" id="logoutBtn"><i class="bi bi-box-arrow-right me-2"></i>ออกจากระบบ</button></li>
+              <li><button class="dropdown-item text-danger" id="logoutBtn" data-logout><i class="bi bi-box-arrow-right me-2"></i>ออกจากระบบ</button></li>
             </ul>
           </div>
-          <button class="btn btn-outline-secondary" id="refreshBtn"><i class="bi bi-arrow-clockwise"></i><span class="d-none d-sm-inline ms-1">รีเฟรช</span></button>
-          <button class="btn btn-success" id="addEmployeeBtn"><i class="bi bi-person-plus-fill me-1"></i>เพิ่มพนักงาน</button>
-          <button class="btn btn-success d-none" id="addShiftBtn"><i class="bi bi-plus-circle me-1"></i>เพิ่มกะ</button>
-          <button class="btn btn-success d-none" id="addDeptBtn"><i class="bi bi-plus-circle me-1"></i>เพิ่มแผนก</button>
-          <button class="btn btn-outline-success d-none" id="addSiteBtn"><i class="bi bi-geo-alt me-1"></i>เพิ่มสถานที่ทำงาน</button>
-          <button class="btn btn-outline-success d-none" id="addTypeBtn"><i class="bi bi-plus-circle me-1"></i>เพิ่มประเภทพนักงาน</button>
         </div>
       </header>
 
       <!-- หน้า ภาพรวม -->
       <div id="view-overview">
+        <!-- ตัวเลขสรุปสี่ใบ -->
         <section class="row g-3 mb-4">
-          <div class="col-sm-6 col-xl-3"><div class="stat-card card card-body"><div class="d-flex align-items-center justify-content-between"><div><div class="text-secondary small">พนักงานทั้งหมด</div><div class="fs-3 fw-bold" id="employeeCount">–</div></div><div class="stat-icon bg-primary-subtle text-primary"><i class="bi bi-people-fill"></i></div></div></div></div>
-          <div class="col-sm-6 col-xl-3"><div class="stat-card card card-body"><div class="d-flex align-items-center justify-content-between"><div><div class="text-secondary small">เข้างานแล้ว</div><div class="fs-3 fw-bold" id="checkedInCount">–</div></div><div class="stat-icon bg-success-subtle text-success"><i class="bi bi-box-arrow-in-right"></i></div></div></div></div>
-          <div class="col-sm-6 col-xl-3"><div class="stat-card card card-body"><div class="d-flex align-items-center justify-content-between"><div><div class="text-secondary small">มาสายวันนี้</div><div class="fs-3 fw-bold" id="lateCount">–</div></div><div class="stat-icon bg-danger-subtle text-danger"><i class="bi bi-alarm"></i></div></div></div></div>
-          <div class="col-sm-6 col-xl-3"><div class="stat-card card card-body"><div class="d-flex align-items-center justify-content-between"><div><div class="text-secondary small">รอการลงเวลา</div><div class="fs-3 fw-bold" id="waitingCount">–</div></div><div class="stat-icon bg-warning-subtle text-warning"><i class="bi bi-hourglass-split"></i></div></div></div></div>
+          <div class="col-6 col-xl-3"><div class="stat-card h-100">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div><div class="stat-label">มาทำงาน</div>
+                <div class="ov-big"><span id="ovCame">–</span><small> / <span id="ovExpected">–</span> คน</small></div></div>
+              <span class="ov-icon ov-icon-green d-none d-sm-grid"><i class="bi bi-box-arrow-in-right"></i></span>
+            </div>
+            <div class="ov-progress mt-2"><span id="ovCameBar" style="width:0%"></span></div>
+            <div class="ov-note d-none d-sm-block" id="ovCameNote"></div>
+          </div></div>
+          <div class="col-6 col-xl-3"><div class="stat-card h-100">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div><div class="stat-label">มาสาย</div>
+                <div class="ov-big"><span id="ovLate">–</span><small> คน</small></div></div>
+              <span class="ov-icon ov-icon-amber d-none d-sm-grid"><i class="bi bi-alarm"></i></span>
+            </div>
+            <div class="ov-note ov-note-amber" id="ovLateNote"></div>
+          </div></div>
+          <div class="col-6 col-xl-3"><div class="stat-card h-100">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div><div class="stat-label">ยังไม่ลงเวลาเข้า</div>
+                <div class="ov-big"><span id="ovMissing">–</span><small> คน</small></div></div>
+              <span class="ov-icon ov-icon-red d-none d-sm-grid"><i class="bi bi-person-x"></i></span>
+            </div>
+            <div class="ov-note ov-note-red" id="ovMissingNote"></div>
+          </div></div>
+          <div class="col-6 col-xl-3"><div class="stat-card h-100">
+            <div class="d-flex justify-content-between align-items-start gap-2">
+              <div><div class="stat-label">ไม่ต้องมาตอนนี้</div>
+                <div class="ov-big"><span id="ovAway">–</span><small> คน</small></div></div>
+              <span class="ov-icon ov-icon-violet d-none d-sm-grid"><i class="bi bi-moon"></i></span>
+            </div>
+            <div class="ov-note" id="ovAwayNote"></div>
+          </div></div>
         </section>
-        <section class="table-card card">
-          <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center pt-4 px-4">
-            <div><h2 class="h5 fw-bold mb-0">รายการลงเวลาล่าสุด</h2><small class="text-secondary">5 รายการล่าสุดของวันนี้</small></div>
-            <a class="btn btn-outline-secondary btn-sm" href="#logs">ดูทั้งหมด <i class="bi bi-arrow-right"></i></a>
+
+        <div class="row g-4 align-items-start">
+          <!-- ต้องจัดการ และความเคลื่อนไหว · บนมือถือย้ายขึ้นไปไว้ก่อนตารางสถานะ -->
+          <div class="col-xl-4 order-xl-2 d-flex flex-column gap-4">
+            <section class="table-card card">
+              <div class="card-header bg-white border-0 pt-4 px-4 d-flex justify-content-between align-items-baseline">
+                <h2 class="h5 fw-bold mb-0">ต้องจัดการ</h2>
+                <small class="text-secondary d-none d-sm-inline">กดเพื่อไปหน้านั้น</small>
+              </div>
+              <div class="card-body px-4 pb-4 pt-2">
+                <div class="d-flex flex-column gap-2" id="ovTodo"><div class="text-secondary py-3 text-center">กำลังโหลดข้อมูล...</div></div>
+                <div id="ovOutstanding"></div>
+                <div id="ovNotify"></div>
+              </div>
+            </section>
+
+            <section class="table-card card d-none d-xl-block">
+              <div class="card-header bg-white border-0 pt-4 px-4 d-flex justify-content-between align-items-baseline">
+                <h2 class="h5 fw-bold mb-0">ความเคลื่อนไหวล่าสุด</h2>
+                <small class="text-secondary">วันนี้</small>
+              </div>
+              <div class="card-body px-4 pb-3 pt-1" id="ovActivity"><div class="text-secondary py-3 text-center">กำลังโหลดข้อมูล...</div></div>
+              <div class="card-footer bg-white border-0 px-4 pb-4 pt-0"><a class="ov-link" href="#logs">ดูบันทึกเวลาทั้งหมด <i class="bi bi-arrow-right"></i></a></div>
+            </section>
           </div>
-          <div class="card-body p-0"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
-            <thead class="table-light"><tr><th class="ps-4">รหัสพนักงาน</th><th>ชื่อ</th><th>รายการ</th><th>เวลา</th><th class="pe-4">สถานะ</th></tr></thead>
-            <tbody id="recentTable"><tr><td colspan="5" class="text-center text-secondary py-4">กำลังโหลดข้อมูล...</td></tr></tbody>
-          </table></div></div>
-        </section>
+
+          <div class="col-xl-8 order-xl-1 d-flex flex-column gap-4">
+            <section class="table-card card">
+              <div class="card-header bg-white border-0 pt-4 px-4">
+                <div class="d-flex justify-content-between align-items-baseline flex-wrap gap-2 mb-3">
+                  <h2 class="h5 fw-bold mb-0">สถานะพนักงานวันนี้</h2>
+                  <small class="text-secondary d-none d-sm-inline">เรียงคนที่ต้องติดตามไว้บนสุด</small>
+                </div>
+                <div class="ov-tabs" id="ovTabs" role="tablist">
+                  <button type="button" data-tab="all" class="active">ทั้งหมด <span class="cnt" data-count="all">0</span></button>
+                  <button type="button" data-tab="attention">ต้องติดตาม <span class="cnt" data-count="attention">0</span></button>
+                  <button type="button" data-tab="working">ทำงานอยู่ <span class="cnt" data-count="working">0</span></button>
+                  <button type="button" data-tab="out">ออกแล้ว <span class="cnt" data-count="out">0</span></button>
+                  <button type="button" data-tab="away">ลา · หยุด · รอเข้ากะ <span class="cnt" data-count="away">0</span></button>
+                </div>
+              </div>
+              <div class="card-body p-0">
+                <div class="table-responsive d-none d-md-block"><table class="table align-middle mb-0">
+                  <thead class="table-light"><tr>
+                    <th class="ps-4">พนักงาน</th><th>กะวันนี้</th><th>เข้า</th><th>ออก</th><th class="pe-4">สถานะ</th>
+                  </tr></thead>
+                  <tbody id="ovPeopleTable"><tr><td colspan="5" class="text-center text-secondary py-4">กำลังโหลดข้อมูล...</td></tr></tbody>
+                </table></div>
+                <div class="d-md-none" id="ovPeopleList"><div class="text-secondary py-4 text-center">กำลังโหลดข้อมูล...</div></div>
+              </div>
+              <div class="card-footer bg-white border-0 px-4 pb-4 pt-3 text-center text-md-end">
+                <button type="button" class="ov-link btn btn-link p-0 d-md-none" id="ovShowAll"></button>
+                <a class="ov-link d-none d-md-inline" href="#logs">ดูบันทึกเวลาทั้งหมด <i class="bi bi-arrow-right"></i></a>
+              </div>
+            </section>
+
+            <section class="table-card card">
+              <div class="card-header bg-white border-0 pt-4 px-4 d-flex justify-content-between align-items-start flex-wrap gap-2">
+                <div>
+                  <h2 class="h5 fw-bold mb-0">การมาทำงาน 7 วันล่าสุด</h2>
+                  <small class="text-secondary" id="ovWeekSummary">กำลังโหลดข้อมูล...</small>
+                </div>
+                <div class="ov-legend" aria-hidden="true">
+                  <span><i style="background:var(--ov-ontime)"></i>ตรงเวลา</span>
+                  <span><i style="background:var(--ov-late)"></i>สาย</span>
+                  <span><i style="background:var(--ov-absent)"></i>ไม่มา</span>
+                </div>
+              </div>
+              <div class="card-body px-4 pb-4 pt-2">
+                <div class="ov-chart" id="ovChart" role="list" aria-label="การมาทำงาน 7 วันล่าสุด"></div>
+                <div class="ov-tip" id="ovTip" hidden></div>
+              </div>
+            </section>
+          </div>
+        </div>
       </div>
 
       <!-- หน้า พนักงาน -->
@@ -1228,7 +1413,7 @@
 
     // แต่ละหน้าเป็น view แยกกัน สลับด้วย hash ใน URL เช่น #shifts
     const PAGES = {
-      overview:  { title:'ภาพรวมวันนี้', subtitle:todayLabel,                                   action:'employee' },
+      overview:  { title:'ภาพรวมวันนี้', subtitle:new Intl.DateTimeFormat('th-TH',{ dateStyle:'full', timeZone:'Asia/Bangkok' }).format(new Date()), action:'employee' },
       employees: { title:'พนักงาน',      subtitle:'จัดการรายชื่อและรายละเอียดพนักงาน',           action:'employee' },
       shifts:    { title:'กะการทำงาน',    subtitle:'กำหนดเวลาเข้าออกงานและเวลาอนุโลมสาย',        action:'shift'    },
       schedule:  { title:'ตารางการทำงาน', subtitle:'ตั้งตารางประจำสัปดาห์ และแก้เป็นรายวันเมื่อสลับเวร', action:'none'     },
@@ -1299,6 +1484,11 @@
       showAction(addDeptBtn, 'settings');
       showAction(addSiteBtn, 'settings');
       monthPicker.classList.toggle('d-none', !FINANCE_PAGES.includes(page));
+      // หัวหน้าแผนกถูกบังคับแผนกที่ฝั่งเซิร์ฟเวอร์อยู่แล้ว จึงไม่ต้องมีตัวเลือก
+      const teamOnly = me && ['viewTeam', 'editTeam'].includes(me.permissions?.overview);
+      overviewDeptWrap.classList.toggle('d-none', page !== 'overview' || Boolean(teamOnly));
+      addEmployeeBtn.classList.toggle('hide-mobile', page === 'overview');
+      if (page !== 'overview') lastUpdated.textContent = '';
       window.scrollTo(0,0);
     }
 
@@ -1583,6 +1773,7 @@
         renderLeaveControls();
         loadPermissions();
         fillPayrunEmployees();
+        fillOverviewDepartments();
         if (activePage === 'settings') loadNotify();
         await loadWeekGrid();
         const checkedIn = new Set(logs.filter(l => l.event_type === 'check_in').map(l => l.employee_code));
@@ -1590,14 +1781,6 @@
         const lateCodes = new Set(logs.filter(l => l.late_minutes > 0).map(l => l.employee_code));
         const linked = employees.filter(e => e.line_user_id).length;
 
-        employeeCount.textContent = employees.length;
-        checkedInCount.textContent = checkedIn.size;
-        lateCount.textContent = lateCodes.size;
-        waitingCount.textContent = Math.max(0, employees.length - checkedIn.size);
-
-        recentTable.innerHTML = logs.length
-          ? logs.slice(0,5).map(l => `<tr><td class="ps-4 fw-semibold">${esc(l.employee_code)}</td><td>${esc(l.name)}</td><td>${eventBadge(l.event_type)}</td><td>${formatTime(l.occurred_at)}</td><td class="pe-4">${statusBadge(l)}</td></tr>`).join('')
-          : emptyRow(5,'ยังไม่มีรายการลงเวลาวันนี้');
 
         const missingDetails = employees.filter(e => !e.national_id || !e.phone || !e.start_date).length;
         const withoutShift = employees.filter(e => !e.shift_id).length;
@@ -1713,7 +1896,6 @@
         setSummary(sitesSummary, 'ไม่สามารถเชื่อมต่อ API ได้', true);
         sitesTable.innerHTML = errorRow(6);
         setSummary(weeklySummary, 'ไม่สามารถเชื่อมต่อ API ได้', true);
-        recentTable.innerHTML = errorRow(5);
         employeesTable.innerHTML = errorRow(11);
         shiftsTable.innerHTML = errorRow(8);
         weeklyTable.innerHTML = errorRow(9);
@@ -2256,6 +2438,243 @@
         otApproveAllBtn.innerHTML = label;
       }
     });
+
+    // ===== หน้าภาพรวมวันนี้ =====
+    let overviewData = null;
+    let overviewTab = 'all';
+    let overviewShowAll = false;
+    const OVERVIEW_TABS = {
+      all: () => true,
+      attention: row => row.attention,
+      working: row => row.status === 'working',
+      out: row => row.status === 'out',
+      away: row => ['leave', 'off', 'waiting'].includes(row.status)
+    };
+    const DAY_SHORT = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+    const thaiDuration = minutes => {
+      const h = Math.floor(minutes / 60), m = minutes % 60;
+      return h ? `${h} ชม.${m ? ` ${m} นาที` : ''}` : `${m} นาที`;
+    };
+    // ชื่อไทยที่ขึ้นต้นด้วยสระหน้า เช่น แก้ว ให้ใช้พยัญชนะตัวแรกเป็นอักษรย่อแทนสระ
+    const firstLetter = name => String(name ?? '').trim().replace(/^[เแโใไ]+/, '')[0] ?? '·';
+    const nameInitial = name => esc(firstLetter(name));
+
+    function fillOverviewDepartments() {
+      const current = overviewDepartment.value;
+      overviewDepartment.innerHTML = ['<option value="">ทุกแผนก</option>']
+        .concat(deptList.filter(d => d.active).map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`)).join('');
+      if (deptList.some(d => String(d.id) === current)) overviewDepartment.value = current;
+    }
+
+    function overviewPills(row) {
+      const pills = [];
+      if (row.status === 'missing') pills.push('<span class="ov-pill ov-pill-missing">ยังไม่ลงเวลาเข้า</span>');
+      if (row.late_minutes > 0) pills.push(`<span class="ov-pill ov-pill-late">สาย ${row.late_minutes} นาที</span>`);
+      if (row.outside_m) pills.push(`<span class="ov-pill ov-pill-outside">นอกพื้นที่ ${Number(row.outside_m).toLocaleString('th-TH')} ม.</span>`);
+      if (row.status === 'working') pills.push('<span class="ov-pill ov-pill-working">ทำงานอยู่</span>');
+      if (row.status === 'out') pills.push('<span class="ov-pill ov-pill-out">ออกแล้ว</span>');
+      if (row.status === 'waiting') pills.push(`<span class="ov-pill ov-pill-waiting">รอเข้ากะ ${esc(row.shift_start)} น.</span>`);
+      if (row.status === 'leave') pills.push(`<span class="ov-pill ov-pill-leave">${esc(row.leave_type)}</span>`);
+      if (row.status === 'off') pills.push(`<span class="ov-pill ov-pill-off">${row.off_reason === 'scheduled' ? 'หยุดตามตาราง' : 'ไม่มีกะ'}</span>`);
+      return pills.join(' ');
+    }
+    const overviewSourceIcon = row => !row.first_in ? '' : row.in_gps
+      ? '<i class="bi bi-geo-alt text-success ms-1" title="ลงเวลาพร้อมพิกัด"></i>'
+      : row.in_source === 'manual'
+        ? '<i class="bi bi-pencil text-secondary ms-1" title="ผู้ดูแลเติมเวลาย้อนหลัง"></i>'
+        : '<i class="bi bi-chat-left text-secondary ms-1" title="ลงเวลาทางแชท ไม่มีพิกัด"></i>';
+    const overviewShift = row => row.status === 'off'
+      ? `<div>${row.off_reason === 'scheduled' ? 'วันหยุด' : 'ไม่มีกะ'}</div>
+         <div class="ov-sub">${row.off_reason === 'scheduled' ? 'ตามตารางประจำสัปดาห์' : 'ยังไม่ได้ตั้งตาราง'}</div>`
+      : `<div>${esc(row.shift_name ?? '—')}</div><div class="ov-sub">${esc(row.shift_start ?? '')}${row.shift_end ? '–' + esc(row.shift_end) : ''}</div>`;
+
+    function renderOverviewPeople() {
+      const rows = (overviewData?.people ?? []).filter(OVERVIEW_TABS[overviewTab]);
+      ovTabs.querySelectorAll('button').forEach(button => button.classList.toggle('active', button.dataset.tab === overviewTab));
+      ovPeopleTable.innerHTML = rows.length ? rows.map(row => `<tr>
+        <td class="ps-4"><div class="d-flex align-items-center gap-3">
+          <span class="ov-avatar" aria-hidden="true">${nameInitial(row.name)}</span>
+          <div class="min-w-0"><div class="fw-semibold">${esc(row.name)}</div>
+            <div class="ov-sub">${esc(row.employee_code)}${row.department_name ? ' · ' + esc(row.department_name) : ''}</div></div>
+        </div></td>
+        <td class="text-nowrap">${overviewShift(row)}</td>
+        <td class="text-nowrap">${row.first_in ? esc(row.first_in) + overviewSourceIcon(row) : '—'}</td>
+        <td class="text-nowrap">${row.last_out ? esc(row.last_out) : '—'}</td>
+        <td class="pe-4"><div class="d-flex flex-wrap gap-1">${overviewPills(row)}</div></td>
+      </tr>`).join('') : emptyRow(5, overviewTab === 'all' ? 'ยังไม่มีพนักงาน' : 'ไม่มีพนักงานในกลุ่มนี้');
+
+      // มือถือแสดงห้าคนแรกก่อน กดดูทั้งหมดเพื่อขยาย
+      const visible = overviewShowAll ? rows : rows.slice(0, 5);
+      ovPeopleList.innerHTML = visible.length ? visible.map(row => `<div class="ov-person">
+        <span class="ov-avatar" aria-hidden="true">${nameInitial(row.name)}</span>
+        <div class="flex-grow-1 min-w-0">
+          <div class="d-flex justify-content-between gap-2">
+            <div class="fw-semibold">${esc(row.name)}</div>
+            <div class="fw-semibold text-nowrap">${row.first_in ? esc(row.first_in) : '—'}</div>
+          </div>
+          <div class="ov-sub">${row.department_name ? esc(row.department_name) + ' · ' : ''}${row.status === 'off' ? (row.off_reason === 'scheduled' ? 'วันหยุด' : 'ไม่มีกะ') : `${esc(row.shift_name ?? '')} ${esc(row.shift_start ?? '')}`}</div>
+          <div class="d-flex flex-wrap gap-1 mt-1">${overviewPills(row)}</div>
+        </div>
+      </div>`).join('') : `<div class="text-secondary py-4 text-center">${overviewTab === 'all' ? 'ยังไม่มีพนักงาน' : 'ไม่มีพนักงานในกลุ่มนี้'}</div>`;
+      ovShowAll.classList.toggle('d-none', rows.length <= 5);
+      ovShowAll.innerHTML = overviewShowAll ? 'ย่อรายการ' : `ดูทั้งหมด ${rows.length} คน <i class="bi bi-arrow-right"></i>`;
+    }
+
+    function renderOverviewTodo(todo) {
+      const can = key => allowed(PAGE_PERMISSION[key] ?? key);
+      const items = [];
+      if (todo.expenses) items.push({ page:'expenses', icon:'bi-receipt', tone:'ov-icon-amber', title:'ค่าใช้จ่ายรอตรวจ',
+        count: todo.expenses.count,
+        sub: todo.expenses.count ? `รวม ฿${baht(todo.expenses.total)}${todo.expenses.today ? ` · ส่งวันนี้ ${todo.expenses.today} รายการ` : ''}` : 'ไม่มีรายการค้าง' });
+      if (todo.ot) items.push({ page:'pay', icon:'bi-clock', tone:'ov-icon-blue', title:'OT รออนุมัติ',
+        count: todo.ot.count, sub: todo.ot.count ? `รวม ${thaiDuration(todo.ot.minutes)} ในเดือนนี้` : 'ไม่มีรายการค้างในเดือนนี้' });
+      if (todo.missing) items.push({ page:'missing', icon:'bi-exclamation-triangle', tone:'ov-icon-red', title:'ลืมลงเวลา',
+        count: todo.missing.count, sub: 'ใน 7 วันล่าสุด รอเติมเวลาย้อนหลัง' });
+      if (todo.admin_requests) items.push({ page:'admins', icon:'bi-person-badge', tone:'ov-icon-green', title:'คำขอใช้งานระบบ',
+        count: todo.admin_requests.count, sub: 'รออนุมัติและกำหนดบทบาท' });
+      if (todo.no_line) items.push({ page:'employees', icon:'bi-link-45deg', tone:'ov-icon-grey', title:'ยังไม่ผูกบัญชี LINE',
+        count: todo.no_line.count, sub: 'ลงเวลาผ่าน LINE ยังไม่ได้' });
+      ovTodo.innerHTML = items.length ? items.map(item => {
+        const inner = `<span class="todo-icon ${item.tone}"><i class="bi ${item.icon}"></i></span>
+          <span class="min-w-0"><span class="d-block fw-semibold">${item.title}</span><span class="d-block ov-sub">${item.sub}</span></span>
+          <span class="todo-count">${item.count}</span>`;
+        // ลิงก์ไปเฉพาะหน้าที่บทบาทนี้เปิดได้ ไม่งั้นจะเด้งกลับหน้าแรกให้งง
+        return can(item.page)
+          ? `<a class="todo-item${item.count ? '' : ' zero'}" href="#${item.page}">${inner}<i class="bi bi-chevron-right"></i></a>`
+          : `<div class="todo-item${item.count ? '' : ' zero'}">${inner}</div>`;
+      }).join('') : '<div class="text-secondary py-2">ไม่มีเรื่องที่บัญชีนี้ต้องจัดการ</div>';
+
+      ovOutstanding.innerHTML = todo.outstanding ? `<div class="d-flex justify-content-between align-items-end border-top pt-3 mt-3 gap-2">
+        <div><div class="ov-sub">ยอดค้างจ่ายถึงวันนี้</div><div class="fs-4 fw-bold">฿${baht(todo.outstanding.total)}</div></div>
+        ${can('payrun') ? '<a class="ov-link text-nowrap" href="#payrun"><span class="d-none d-sm-inline">ไปหน้า</span>จ่ายเงิน <i class="bi bi-chevron-right"></i></a>' : ''}
+      </div>` : '';
+
+      const n = todo.notify;
+      ovNotify.innerHTML = !n ? '' : `<div class="ov-notify"><i class="bi bi-bell"></i><span class="flex-grow-1">${
+        n.sent_today ? 'ส่งสรุปของวันนี้เข้า LINE แล้ว'
+        : n.enabled ? `สรุปวันนี้จะส่งเข้า LINE เวลา ${esc(n.time)} น.`
+        : 'ยังไม่ได้เปิดสรุปประจำวันเข้า LINE'}</span>${
+        can('settings') ? `<a class="ov-link text-nowrap" href="#settings">${n.enabled ? 'ดูตัวอย่าง' : 'ตั้งค่า'}</a>` : ''}</div>`;
+    }
+
+    const activitySource = row => row.source === 'manual' ? 'ผู้ดูแลเติมย้อนหลัง'
+      : row.source === 'liff' ? (row.has_gps ? 'LIFF · GPS' : 'LIFF')
+      : (row.has_gps ? 'แชท LINE · แชร์ตำแหน่ง' : 'แชท LINE · ไม่มีพิกัด');
+
+    function renderOverviewActivity(activity) {
+      ovActivity.innerHTML = activity.length ? activity.map(row => `<div class="ov-feed">
+        <time>${esc(row.time)}</time>
+        <div class="min-w-0">
+          <div><span class="fw-semibold">${esc(row.name)}</span> ${row.event_type === 'check_in' ? 'ลงเวลาเข้า' : 'ลงเวลาออก'}</div>
+          <div class="ov-sub d-flex flex-wrap gap-1 align-items-center mt-1">${activitySource(row)}
+            ${row.late_minutes > 0 ? `<span class="ov-pill ov-pill-late">สาย ${row.late_minutes} นาที</span>` : ''}
+            ${row.outside_m ? `<span class="ov-pill ov-pill-outside">นอกพื้นที่ ${Number(row.outside_m).toLocaleString('th-TH')} ม.</span>` : ''}</div>
+        </div>
+      </div>`).join('') : '<div class="text-secondary py-3">ยังไม่มีการลงเวลาวันนี้</div>';
+    }
+
+    // กราฟแท่งซ้อน ตรงเวลาอยู่ล่าง สายอยู่กลาง ไม่มาอยู่บน ความสูงเทียบกับวันที่ต้องมามากที่สุด
+    function renderOverviewChart(week) {
+      const H = 150, GAP = 2;
+      const max = Math.max(1, ...week.map(day => day.expected));
+      const worked = week.filter(day => day.expected > 0);
+      const expected = worked.reduce((sum, day) => sum + day.expected, 0);
+      const came = worked.reduce((sum, day) => sum + day.came, 0);
+      const late = week.reduce((sum, day) => sum + day.late, 0);
+      ovWeekSummary.textContent = expected
+        ? `มาทำงานเฉลี่ย ${Math.round(came / expected * 100)}% · มาสายรวม ${late} ครั้ง`
+        : 'ไม่มีวันทำงานในช่วงนี้';
+      ovChart.innerHTML = week.map((day, index) => {
+        const date = new Date(`${day.day}T00:00:00Z`);
+        const label = day.is_today ? 'วันนี้' : `${DAY_SHORT[day.dow]} ${date.getUTCDate()}`;
+        const off = day.expected === 0;
+        const parts = [['ontime', day.on_time], ['late', day.late], ['absent', day.absent]].filter(([, v]) => v > 0);
+        const usable = H * (day.expected / max) - GAP * Math.max(0, parts.length - 1);
+        const segs = parts.map(([kind, v]) =>
+          `<span class="seg" style="height:${Math.max(3, Math.round(usable * v / day.expected))}px;background:var(--ov-${kind})"></span>`).join('');
+        const aria = off ? `${label} วันหยุด ไม่มีใครต้องมา`
+          : `${label} ต้องมา ${day.expected} คน มา ${day.came} ตรงเวลา ${day.on_time} สาย ${day.late} ไม่มา ${day.absent}`;
+        return `<button type="button" class="ov-day" role="listitem" data-day="${index}" aria-label="${aria}">
+          <span class="top${off ? ' off' : ''}">${off ? 'หยุด' : `${day.came}/${day.expected}`}</span>
+          <span class="track">${segs}</span>
+          <span class="x${day.is_today ? ' today' : ''}">${label}</span>
+        </button>`;
+      }).join('');
+    }
+
+    function showOverviewTip(button) {
+      const day = overviewData?.week?.[Number(button.dataset.day)];
+      if (!day) return;
+      const date = new Intl.DateTimeFormat('th-TH', { weekday:'short', day:'numeric', month:'short', timeZone:'UTC' })
+        .format(new Date(`${day.day}T00:00:00Z`));
+      ovTip.innerHTML = day.expected === 0 ? `${date} · วันหยุด` : `<div class="fw-semibold mb-1">${date}</div>
+        <div>ตรงเวลา ${day.on_time} · สาย ${day.late} · ไม่มา ${day.absent}</div><div class="opacity-75">ต้องมา ${day.expected} คน</div>`;
+      ovTip.hidden = false;
+      const host = ovTip.parentElement.getBoundingClientRect();
+      const box = button.getBoundingClientRect();
+      const left = Math.min(Math.max(0, box.left - host.left + box.width / 2 - ovTip.offsetWidth / 2), host.width - ovTip.offsetWidth);
+      ovTip.style.left = `${left}px`;
+      ovTip.style.top = `${Math.max(0, box.top - host.top - ovTip.offsetHeight - 6)}px`;
+    }
+    ovChart.parentElement.style.position = 'relative';
+    ovChart.addEventListener('mouseover', event => { const b = event.target.closest('.ov-day'); if (b) showOverviewTip(b); });
+    ovChart.addEventListener('focusin', event => { const b = event.target.closest('.ov-day'); if (b) showOverviewTip(b); });
+    ovChart.addEventListener('mouseleave', () => { ovTip.hidden = true; });
+    ovChart.addEventListener('focusout', () => { ovTip.hidden = true; });
+
+    function renderOverview() {
+      const d = overviewData;
+      if (!d) return;
+      const s = d.summary;
+      const pct = s.expected ? Math.round(s.came / s.expected * 100) : 0;
+      ovCame.textContent = s.came;
+      ovExpected.textContent = s.expected;
+      ovCameBar.style.width = `${pct}%`;
+      ovCameNote.textContent = s.expected ? `${pct}% ของคนที่ต้องมาวันนี้ · ไม่นับคนลาและวันหยุด` : 'ยังไม่มีใครถึงเวลาเข้ากะ';
+      ovLate.textContent = s.late;
+      ovLateNote.innerHTML = s.late ? `รวม ${s.late_minutes} นาที<span class="d-none d-sm-inline"> · มากสุด ${s.late_max} นาที</span>` : 'ยังไม่มีใครมาสาย';
+      ovMissing.textContent = s.missing;
+      ovMissingNote.innerHTML = s.missing ? 'เลยเวลาเข้ากะแล้ว<span class="d-none d-sm-inline"> ยังไม่มีการลงเวลา</span>' : 'ลงเวลาครบทุกคนที่ถึงเวลาแล้ว';
+      ovAway.textContent = s.leave + s.off + s.waiting;
+      ovAwayNote.innerHTML = `ลา ${s.leave} · หยุด<span class="d-none d-sm-inline">ตามตาราง</span> ${s.off} · รอเข้ากะ ${s.waiting}`;
+      const counts = { all: s.total, attention: s.attention, working: s.working, out: s.out, away: s.leave + s.off + s.waiting };
+      ovTabs.querySelectorAll('[data-count]').forEach(el => { el.textContent = counts[el.dataset.count] ?? 0; });
+      renderOverviewPeople();
+      renderOverviewTodo(d.todo ?? {});
+      renderOverviewActivity(d.activity ?? []);
+      renderOverviewChart(d.week ?? []);
+      lastUpdated.innerHTML = `<span class="ov-dot"></span>อัปเดต ${esc(d.now)} น. · รีเฟรชเองทุก 1 นาที`;
+    }
+
+    async function loadOverview() {
+      const dept = overviewDeptWrap.classList.contains('d-none') ? '' : overviewDepartment.value;
+      try {
+        const response = await fetch(`/api/reports/today${dept ? `?departmentId=${encodeURIComponent(dept)}` : ''}`);
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || data.error) {
+          ovPeopleTable.innerHTML = `<tr><td colspan="5" class="text-center text-danger py-4">${esc(data.error ?? 'โหลดข้อมูลไม่สำเร็จ')}</td></tr>`;
+          return;
+        }
+        overviewData = data;
+        renderOverview();
+      } catch {
+        ovPeopleTable.innerHTML = errorRow(5);
+      }
+    }
+
+    ovTabs.addEventListener('click', event => {
+      const button = event.target.closest('button[data-tab]');
+      if (!button) return;
+      overviewTab = button.dataset.tab;
+      overviewShowAll = false;
+      renderOverviewPeople();
+    });
+    ovShowAll.addEventListener('click', () => { overviewShowAll = !overviewShowAll; renderOverviewPeople(); });
+    overviewDepartment.addEventListener('change', loadOverview);
+    // หน้าภาพรวมรีเฟรชเองทุกนาที เฉพาะตอนเปิดหน้านี้อยู่และหน้าต่างไม่ได้ถูกซ่อน
+    setInterval(() => {
+      if (activePage === 'overview' && document.visibilityState === 'visible') loadOverview();
+    }, 60_000);
 
     // ===== จ่ายเงินโดยเลือกรายการ =====
     let payrunItems = [];
@@ -3374,6 +3793,7 @@
       leaves: () => [loadLeaveList()],
       missing: () => [loadMissing(), loadManualList()],
       reports: () => [loadReport()],
+      overview: () => [loadOverview()],
       pay: () => [loadPayroll(), loadOt()],
       advance: () => [loadEntryList()],
       payrun: () => [loadPayrun()],
@@ -3530,6 +3950,11 @@
       meName.textContent = me.via_api_key ? 'เครื่องมือ' : (me.name.split(' ')[0] || me.name);
       meNameFull.textContent = me.name;
       meEmail.textContent = me.email;
+      const initial = firstLetter(me.name).toUpperCase();
+      meInitial.textContent = initial;
+      mobileMeInitial.textContent = initial;
+      mobileMeName.textContent = me.name;
+      mobileMeEmail.textContent = me.email;
       meRole.textContent = me.role_label;
       const [background, color] = ROLE_BADGE[me.role] ?? ['#eceff1','#546e7a'];
       meRole.style.background = background;
@@ -3548,10 +3973,11 @@
       Promise.all((PAGE_LOADERS[activePage] ?? (() => []))()).catch(() => {});
     }
 
-    logoutBtn.addEventListener('click', async () => {
+    document.querySelectorAll('[data-logout]').forEach(button => button.addEventListener('click', async () => {
       await fetch('/auth/logout', { method:'POST' }).catch(() => {});
       location.href = '/login';
-    });
+    }));
+    mobileRefreshBtn.addEventListener('click', () => refreshActivePage());
 
     async function refreshActivePage() {
       const label = refreshBtn.innerHTML;
@@ -3560,7 +3986,9 @@
       try {
         await loadDashboard();
         await Promise.all((PAGE_LOADERS[activePage] ?? (() => []))());
-        lastUpdated.textContent = `อัปเดตล่าสุด ${new Intl.DateTimeFormat('th-TH',{ hour:'2-digit', minute:'2-digit', second:'2-digit' }).format(new Date())}`;
+        if (activePage !== 'overview') {
+          lastUpdated.textContent = `อัปเดตล่าสุด ${new Intl.DateTimeFormat('th-TH',{ hour:'2-digit', minute:'2-digit', second:'2-digit' }).format(new Date())}`;
+        }
       } finally {
         refreshBtn.innerHTML = label;
         refreshBtn.disabled = false;
@@ -3592,6 +4020,7 @@
     loadMe();
     fetchList('/api/leaves/types').then(types => { leaveTypes = types; renderLeaveControls(); });
     loadDashboard();
+    loadOverview();
     loadDaySchedule();
     loadLeaveList();
     loadReport();

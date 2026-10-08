@@ -1711,18 +1711,224 @@ for (const path of ['/liff', '/liff/pay', '/liff/advance', '/liff/expense']) {
 
 // ===== วันที่พนักงานลืมลงเวลา =====
 // ดูเฉพาะวันที่ผ่านมาแล้ว วันนี้ยังไม่นับว่าลืมเพราะอาจยังไม่เลิกงาน
-app.get<{ Querystring: { from?: string; to?: string; employeeId?: string; departmentId?: string } }>('/api/time-logs/missing', async (request, reply) => {
-  const from = parseIsoDate((request.query.from ?? '').trim());
-  const to = parseIsoDate((request.query.to ?? '').trim());
-  if (from.error || to.error) return reply.code(400).send({ error: from.error ?? to.error });
-  if (from.value! > to.value!) return reply.code(400).send({ error: 'วันที่เริ่มต้องไม่เกินวันที่สิ้นสุด' });
-  const spanDays = Math.round((Date.parse(to.value!) - Date.parse(from.value!)) / 86400000) + 1;
-  if (spanDays > 186) return reply.code(400).send({ error: 'ดูได้ครั้งละไม่เกิน 186 วัน' });
-  const employeeId = (request.query.employeeId ?? '').trim();
-  if (employeeId && !/^\d+$/.test(employeeId)) return reply.code(400).send({ error: 'รหัสอ้างอิงพนักงานไม่ถูกต้อง' });
+// ===== หน้าภาพรวมวันนี้ =====
+// รวมทุกอย่างที่หน้าภาพรวมต้องใช้ไว้ในคำขอเดียว สถานะรายคน ตัวเลขสรุป งานที่ต้องจัดการ
+// ความเคลื่อนไหวล่าสุด และการมาทำงาน 7 วัน · หัวหน้าแผนกถูก preHandler บังคับ departmentId ให้แล้ว
+app.get<{ Querystring: { departmentId?: string } }>('/api/reports/today', async (request, reply) => {
+  const identity = request.admin!;
   const departmentFilter = parseFilterId(request.query.departmentId);
   if (departmentFilter.error) return reply.code(400).send({ error: 'รหัสอ้างอิงแผนกไม่ถูกต้อง' });
-  const { rows } = await db.query(`
+  const dept = departmentFilter.value!;
+  const today = bangkokDate();
+  const nowRow = await db.query(`SELECT to_char(NOW() AT TIME ZONE 'Asia/Bangkok', 'HH24:MI') AS now`);
+  const now = nowRow.rows[0].now as string;
+
+  // สถานะรายคนของวันนี้
+  const people = await db.query(`
+    WITH src AS (${scheduleSourceSql('$1::date')}),
+    scans AS (
+      SELECT t.employee_id,
+             MIN(t.occurred_at) FILTER (WHERE t.event_type = 'check_in') AS first_in,
+             MAX(t.occurred_at) FILTER (WHERE t.event_type = 'check_out') AS last_out
+      FROM time_logs t
+      WHERE (t.occurred_at AT TIME ZONE 'Asia/Bangkok')::date = $1::date
+      GROUP BY t.employee_id
+    ),
+    first_in AS (
+      SELECT DISTINCT ON (t.employee_id) t.employee_id, t.source,
+             (t.latitude IS NOT NULL) AS has_gps, site.distance_m, site.inside_site
+      FROM time_logs t
+      ${nearestSiteJoin('t.latitude', 't.longitude')}
+      WHERE t.event_type = 'check_in' AND (t.occurred_at AT TIME ZONE 'Asia/Bangkok')::date = $1::date
+      ORDER BY t.employee_id, t.occurred_at
+    )
+    SELECT src.employee_id, src.employee_code, src.name, d.name AS department_name,
+           (e.line_user_id IS NOT NULL) AS has_line, src.has_weekly, src.has_override,
+           (src.effective_shift_id IS NOT NULL) AS has_shift,
+           sh.name AS shift_name, to_char(sh.start_time, 'HH24:MI') AS shift_start,
+           to_char(sh.end_time, 'HH24:MI') AS shift_end,
+           (sh.start_time <= (NOW() AT TIME ZONE 'Asia/Bangkok')::time) AS shift_started,
+           lv.leave_type,
+           to_char(sc.first_in AT TIME ZONE 'Asia/Bangkok', 'HH24:MI') AS first_in,
+           to_char(sc.last_out AT TIME ZONE 'Asia/Bangkok', 'HH24:MI') AS last_out,
+           (sc.last_out IS NOT NULL AND (sc.first_in IS NULL OR sc.last_out > sc.first_in)) AS has_out,
+           fi.source AS in_source, COALESCE(fi.has_gps, FALSE) AS in_gps,
+           fi.distance_m AS in_distance_m, fi.inside_site AS in_inside,
+           CASE WHEN sc.first_in IS NULL OR sh.id IS NULL THEN 0
+                ELSE GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (
+                  (sc.first_in AT TIME ZONE 'Asia/Bangkok')::time - sh.start_time)) / 60)::int
+                  - COALESCE(sh.grace_minutes, 0)) END AS late_minutes
+    FROM src
+    JOIN employees e ON e.id = src.employee_id
+    LEFT JOIN departments d ON d.id = e.department_id
+    LEFT JOIN shifts sh ON sh.id = src.effective_shift_id
+    LEFT JOIN leaves lv ON lv.employee_id = src.employee_id AND lv.work_date = $1::date
+    LEFT JOIN scans sc ON sc.employee_id = src.employee_id
+    LEFT JOIN first_in fi ON fi.employee_id = src.employee_id
+    WHERE src.active AND ($2 = '' OR e.department_id = NULLIF($2, '')::bigint)
+    ORDER BY src.employee_code
+  `, [today, dept]);
+
+  // สถานะหลักหนึ่งอย่างต่อคน ส่วนสายกับนอกพื้นที่เป็นป้ายเสริม
+  const rank: Record<string, number> = { missing: 0, working: 2, out: 3, waiting: 4, leave: 5, off: 6 };
+  const list = people.rows.map(row => {
+    const came = Boolean(row.first_in);
+    const outside = came && row.in_inside === false;
+    let status: string;
+    if (row.leave_type) status = 'leave';
+    else if (!row.has_shift) status = 'off';
+    else if (came) status = row.has_out ? 'out' : 'working';
+    else status = row.shift_started ? 'missing' : 'waiting';
+    const late = Number(row.late_minutes) || 0;
+    const attention = status === 'missing' || late > 0 || outside;
+    return {
+      employee_id: String(row.employee_id), employee_code: row.employee_code, name: row.name,
+      department_name: row.department_name, has_line: row.has_line,
+      shift_name: row.shift_name, shift_start: row.shift_start, shift_end: row.shift_end,
+      off_reason: row.has_shift ? null : (row.has_weekly || row.has_override ? 'scheduled' : 'no_schedule'),
+      leave_type: row.leave_type, first_in: row.first_in, last_out: row.has_out ? row.last_out : null,
+      in_source: row.in_source, in_gps: row.in_gps,
+      outside_m: outside ? Number(row.in_distance_m) : null,
+      late_minutes: late, status, attention
+    };
+  }).sort((a, b) => {
+    const ka = a.status === 'missing' ? 0 : a.attention ? 1 : rank[a.status];
+    const kb = b.status === 'missing' ? 0 : b.attention ? 1 : rank[b.status];
+    if (ka !== kb) return ka - kb;
+    if (ka === 1) return b.late_minutes - a.late_minutes;
+    return String(a.first_in ?? a.shift_start ?? '').localeCompare(String(b.first_in ?? b.shift_start ?? ''));
+  });
+
+  const count = (fn: (row: typeof list[number]) => boolean) => list.filter(fn).length;
+  const lateList = list.filter(row => row.late_minutes > 0);
+  const summary = {
+    total: list.length,
+    expected: count(row => ['missing', 'working', 'out'].includes(row.status)),
+    came: count(row => ['working', 'out'].includes(row.status)),
+    late: lateList.length,
+    late_minutes: lateList.reduce((sum, row) => sum + row.late_minutes, 0),
+    late_max: lateList.reduce((max, row) => Math.max(max, row.late_minutes), 0),
+    missing: count(row => row.status === 'missing'),
+    attention: count(row => row.attention),
+    working: count(row => row.status === 'working'),
+    out: count(row => row.status === 'out'),
+    leave: count(row => row.status === 'leave'),
+    off: count(row => row.status === 'off'),
+    waiting: count(row => row.status === 'waiting')
+  };
+
+  // ความเคลื่อนไหวล่าสุดของวันนี้
+  const lateById = new Map(list.filter(row => row.late_minutes > 0).map(row => [row.employee_id, row]));
+  const activityRows = await db.query(`
+    SELECT t.employee_id, e.name, t.event_type, t.source,
+           to_char(t.occurred_at AT TIME ZONE 'Asia/Bangkok', 'HH24:MI') AS time,
+           (t.latitude IS NOT NULL) AS has_gps, site.distance_m, site.inside_site
+    FROM time_logs t
+    JOIN employees e ON e.id = t.employee_id
+    ${nearestSiteJoin('t.latitude', 't.longitude')}
+    WHERE (t.occurred_at AT TIME ZONE 'Asia/Bangkok')::date = $1::date
+      AND ($2 = '' OR e.department_id = NULLIF($2, '')::bigint)
+    ORDER BY t.occurred_at DESC
+    LIMIT 8
+  `, [today, dept]);
+  const activity = activityRows.rows.map(row => {
+    const person = lateById.get(String(row.employee_id));
+    return {
+      time: row.time, name: row.name, event_type: row.event_type, source: row.source, has_gps: row.has_gps,
+      outside_m: row.inside_site === false ? Number(row.distance_m) : null,
+      late_minutes: row.event_type === 'check_in' && person && person.first_in === row.time ? person.late_minutes : 0
+    };
+  });
+
+  // การมาทำงาน 7 วันล่าสุด วันนี้นับเฉพาะคนที่ถึงเวลาเข้ากะแล้ว
+  const weekRows = await db.query(`
+    WITH days AS (SELECT generate_series($1::date - 6, $1::date, INTERVAL '1 day')::date AS day),
+    per AS (
+      SELECT dd.day, src.employee_id, sh.start_time, sh.grace_minutes,
+             (src.effective_shift_id IS NOT NULL) AS has_shift,
+             (lv.employee_id IS NOT NULL) AS on_leave,
+             (SELECT MIN(t.occurred_at AT TIME ZONE 'Asia/Bangkok') FROM time_logs t
+               WHERE t.employee_id = src.employee_id AND t.event_type = 'check_in'
+                 AND (t.occurred_at AT TIME ZONE 'Asia/Bangkok')::date = dd.day) AS first_in
+      FROM days dd
+      CROSS JOIN LATERAL (${scheduleSourceSql('dd.day')}) src
+      JOIN employees e ON e.id = src.employee_id
+      LEFT JOIN shifts sh ON sh.id = src.effective_shift_id
+      LEFT JOIN leaves lv ON lv.employee_id = src.employee_id AND lv.work_date = dd.day
+      WHERE src.active AND ($2 = '' OR e.department_id = NULLIF($2, '')::bigint)
+    ),
+    expected AS (
+      SELECT * FROM per
+      WHERE has_shift AND NOT on_leave
+        AND (day < $1::date OR start_time <= (NOW() AT TIME ZONE 'Asia/Bangkok')::time)
+    )
+    SELECT to_char(dd.day, 'YYYY-MM-DD') AS day, EXTRACT(DOW FROM dd.day)::int AS dow,
+           COUNT(x.employee_id)::int AS expected,
+           COUNT(x.first_in)::int AS came,
+           COUNT(*) FILTER (WHERE x.first_in IS NOT NULL AND
+             FLOOR(EXTRACT(EPOCH FROM (x.first_in::time - x.start_time)) / 60) - COALESCE(x.grace_minutes, 0) > 0)::int AS late
+    FROM days dd
+    LEFT JOIN expected x ON x.day = dd.day
+    GROUP BY dd.day ORDER BY dd.day
+  `, [today, dept]);
+  const week = weekRows.rows.map(row => ({
+    day: row.day, dow: row.dow, is_today: row.day === today,
+    expected: row.expected, came: row.came, late: row.late,
+    on_time: row.came - row.late, absent: Math.max(0, row.expected - row.came)
+  }));
+
+  // งานที่ต้องจัดการ ส่งเฉพาะเรื่องที่บทบาทนี้มีสิทธิ์ดู และกรองแผนกตามสิทธิ์ของเรื่องนั้นเอง
+  const perm = identity.permissions;
+  const scope = (key: string) => (isTeamOnly(perm[key] ?? 'none') ? (identity.departmentId ?? '') : dept);
+  const todo: Record<string, unknown> = {};
+  if (canRead(perm.expenses ?? 'none')) {
+    const { rows } = await db.query(`
+      SELECT COUNT(*)::int AS count, COALESCE(SUM(c.amount), 0)::float8 AS total,
+             COUNT(*) FILTER (WHERE (c.created_at AT TIME ZONE 'Asia/Bangkok')::date = $1::date)::int AS today
+      FROM expense_claims c JOIN employees e ON e.id = c.employee_id
+      WHERE c.status = 'pending' AND ($2 = '' OR e.department_id = NULLIF($2, '')::bigint)`, [today, scope('expenses')]);
+    todo.expenses = rows[0];
+  }
+  if (canRead(perm.ot ?? 'none')) {
+    const monthStart = `${today.slice(0, 7)}-01`;
+    const { rows } = await db.query(`
+      ${otDailySql()}
+      SELECT COUNT(*)::int AS count, COALESCE(SUM(d.ot_minutes), 0)::int AS minutes
+      FROM daily d LEFT JOIN ot_approvals a ON a.employee_id = d.employee_id AND a.work_date = d.work_date
+      WHERE d.ot_minutes > 0 AND a.employee_id IS NULL`, [monthStart, today, '', scope('ot')]);
+    todo.ot = rows[0];
+  }
+  if (canRead(perm.missing ?? 'none')) {
+    const weekAgo = new Date(Date.parse(`${today}T00:00:00Z`) - 7 * 86400000).toISOString().slice(0, 10);
+    const { rows } = await db.query(MISSING_SCANS_SQL, [weekAgo, today, '', scope('missing')]);
+    todo.missing = { count: rows.length };
+  }
+  if (canRead(perm.admins ?? 'none')) {
+    const { rows } = await db.query("SELECT COUNT(*)::int AS count FROM admins WHERE status = 'pending'");
+    todo.admin_requests = rows[0];
+  }
+  if (canRead(perm.employees ?? 'none')) {
+    const { rows } = await db.query(`
+      SELECT COUNT(*)::int AS count FROM employees
+      WHERE active AND line_user_id IS NULL AND ($1 = '' OR department_id = NULLIF($1, '')::bigint)`, [scope('employees')]);
+    todo.no_line = rows[0];
+  }
+  if (canRead(perm.pay ?? 'none')) {
+    const ledgerFrom = await ledgerStartDate();
+    const totals = await computePayroll(ledgerFrom, today, '', scope('pay'));
+    todo.outstanding = { total: round2(totals.reduce((sum, row) => sum + row.balance, 0)) };
+  }
+  if (canRead(perm.settings ?? 'none')) {
+    const notify = await readNotifySettings();
+    todo.notify = { enabled: notify.enabled && Boolean(notify.lineUserId), time: notify.time, sent_today: notify.lastSent === today };
+  }
+
+  return { date: today, now, summary, people: list, activity, week, todo };
+});
+
+// วันที่พนักงานมีกะแต่ลงเวลาไม่ครบ ใช้ทั้งหน้าลืมลงเวลาและการนับในหน้าภาพรวม
+// พารามิเตอร์ $1 วันเริ่ม $2 วันสิ้นสุด $3 รหัสพนักงาน $4 รหัสแผนก (ว่างคือทั้งหมด)
+const MISSING_SCANS_SQL = `
     WITH days AS (
       SELECT generate_series($1::date, $2::date, INTERVAL '1 day')::date AS work_date
     ),
@@ -1767,7 +1973,20 @@ app.get<{ Querystring: { from?: string; to?: string; employeeId?: string; depart
     LEFT JOIN leaves lv ON lv.employee_id = b.employee_id AND lv.work_date = b.work_date
     WHERE lv.employee_id IS NULL AND (sc.first_in IS NULL OR sc.last_out IS NULL)
     ORDER BY b.work_date DESC, b.employee_code
-  `, [from.value, to.value, employeeId, departmentFilter.value]);
+`;
+
+app.get<{ Querystring: { from?: string; to?: string; employeeId?: string; departmentId?: string } }>('/api/time-logs/missing', async (request, reply) => {
+  const from = parseIsoDate((request.query.from ?? '').trim());
+  const to = parseIsoDate((request.query.to ?? '').trim());
+  if (from.error || to.error) return reply.code(400).send({ error: from.error ?? to.error });
+  if (from.value! > to.value!) return reply.code(400).send({ error: 'วันที่เริ่มต้องไม่เกินวันที่สิ้นสุด' });
+  const spanDays = Math.round((Date.parse(to.value!) - Date.parse(from.value!)) / 86400000) + 1;
+  if (spanDays > 186) return reply.code(400).send({ error: 'ดูได้ครั้งละไม่เกิน 186 วัน' });
+  const employeeId = (request.query.employeeId ?? '').trim();
+  if (employeeId && !/^\d+$/.test(employeeId)) return reply.code(400).send({ error: 'รหัสอ้างอิงพนักงานไม่ถูกต้อง' });
+  const departmentFilter = parseFilterId(request.query.departmentId);
+  if (departmentFilter.error) return reply.code(400).send({ error: 'รหัสอ้างอิงแผนกไม่ถูกต้อง' });
+  const { rows } = await db.query(MISSING_SCANS_SQL, [from.value, to.value, employeeId, departmentFilter.value]);
   return rows;
 });
 
