@@ -3100,7 +3100,9 @@ const liffLink = () => {
   return liffId ? `https://liff.line.me/${liffId}` : '';
 };
 
-async function handleLineCommand(userId: string, command: string) {
+// บัญชี LINE นี้มีลูกค้าเป็นเพื่อนอยู่ด้วย จึงตอบเฉพาะคำสั่งของระบบ ข้อความอื่นคืน null แล้วไม่ตอบอะไร
+// ปล่อยให้เจ้าหน้าที่ตอบเองในแชท (เคยเจอ: ลูกค้าถามเรื่องกล้องวงจรปิดแล้วได้คำตอบว่า ยังไม่ได้ผูกบัญชี LINE)
+async function handleLineCommand(userId: string, command: string): Promise<string | null> {
   const registration = command.match(/^ลงทะเบียน\s+([A-Za-z0-9_-]+)$/i);
   if (registration) {
     const result = await db.query(
@@ -3113,6 +3115,12 @@ async function handleLineCommand(userId: string, command: string) {
     return `ลงทะเบียนสำเร็จ: ${result.rows[0].name}\nพิมพ์ “เมนู” เพื่อดูคำสั่ง`
       + (registered ? `\n\nลงเวลาพร้อมพิกัด GPS แตะลิงก์นี้\n${registered}` : '');
   }
+
+  // คนที่ยังไม่ได้ผูกเป็นพนักงาน (รวมลูกค้า) ได้คำตอบเฉพาะตอนพิมพ์ ลงทะเบียน รหัส ด้านบนเท่านั้น
+  const employee = await db.query(
+    'SELECT id, name FROM employees WHERE line_user_id = $1 AND active = TRUE', [userId]
+  );
+  if (!employee.rowCount) return null;
 
   const link = liffLink();
   // คำที่พนักงานมักพิมพ์เมื่ออยากลงเวลาแบบมีพิกัด
@@ -3132,14 +3140,8 @@ async function handleLineCommand(userId: string, command: string) {
       : 'คำสั่งที่ใช้ได้\n• ลงทะเบียน E001';
   }
 
-  const employee = await db.query(
-    'SELECT id, name FROM employees WHERE line_user_id = $1 AND active = TRUE', [userId]
-  );
-  if (!employee.rowCount) return 'ยังไม่ได้ผูกบัญชี LINE\nกรุณาพิมพ์ “ลงทะเบียน รหัสพนักงาน” เช่น ลงทะเบียน E001';
-  if (command !== 'ลงเวลาเข้า' && command !== 'ลงเวลาออก') {
-    return 'ไม่เข้าใจคำสั่ง\nพิมพ์ “เมนู” เพื่อดูคำสั่งที่ใช้ได้'
-      + (link ? `\n\nลงเวลาพร้อมพิกัด GPS แตะลิงก์นี้\n${link}` : '');
-  }
+  // พนักงานคุยเรื่องอื่นกับเจ้าหน้าที่ในแชทเดียวกันได้ ข้อความที่ไม่ใช่คำสั่งจึงไม่ตอบเหมือนกัน
+  if (command !== 'ลงเวลาเข้า' && command !== 'ลงเวลาออก') return null;
 
   // ปิดอยู่จึงไม่บันทึกอะไร แต่บอกทางที่ถูกให้แทน
   if (!chatCheckInAllowed()) {
@@ -3204,7 +3206,8 @@ app.post('/webhooks/line', async (request, reply) => {
   for (const event of events) {
     if (event.type !== 'message' || event.message?.type !== 'text' || !event.source?.userId || !event.replyToken) continue;
     try {
-      await replyLine(event.replyToken, await handleLineCommand(event.source.userId, event.message.text?.trim() ?? ''));
+      const answer = await handleLineCommand(event.source.userId, event.message.text?.trim() ?? '');
+      if (answer) await replyLine(event.replyToken, answer);
     } catch (error) {
       request.log.error(error, 'Unable to process LINE event');
     }
