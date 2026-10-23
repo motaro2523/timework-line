@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import Fastify, { type FastifyRequest } from 'fastify';
 import fastifyStatic from '@fastify/static';
@@ -207,6 +208,87 @@ async function pushLine(userId: string | null | undefined, text: string) {
   } catch (error) {
     app.log.warn({ error }, 'LINE push failed');
     return false;
+  }
+}
+
+// ===== เมนูด้านล่างแชทสำหรับพนักงานเท่านั้น =====
+// บัญชี LINE นี้มีลูกค้าเป็นเพื่อนด้วย เมนูกลางที่ตั้งใน LINE Official Account Manager ทุกคนเห็นหมด
+// เมนูพนักงานจึงสร้างผ่าน Messaging API แล้วผูกให้ทีละคน LINE ให้เมนูที่ผูกรายคนมาก่อนเมนูกลางเสมอ
+// ชื่อเมนูมีลายนิ้วมือของรูปกับปุ่ม แก้รูปหรือปุ่มแล้วรีสตาร์ต ระบบจะสร้างเมนูใหม่ ผูกให้ทุกคน แล้วลบเมนูรุ่นเก่าให้เอง
+const EMPLOYEE_MENU_PREFIX = 'timework-employee-';
+const EMPLOYEE_MENU_IMAGE = path.join(process.cwd(), 'assets', 'richmenu-employee.png');
+let employeeMenuId: string | null = null;
+
+function employeeMenuDefinition(liffId: string) {
+  const base = `https://liff.line.me/${liffId}`;
+  const buttons: [string, string][] = [['ลงเวลาเข้า', base], ['ค่าตอบแทน', `${base}/pay`], ['ค่าใช้จ่าย', `${base}/expense`]];
+  return {
+    size: { width: 2500, height: 843 }, selected: true, chatBarText: 'เมนู',
+    areas: buttons.map(([label, uri], index) => ({
+      bounds: { x: index * 833, y: 0, width: index === 2 ? 834 : 833, height: 843 },
+      action: { type: 'uri', label, uri }
+    }))
+  };
+}
+
+async function lineApi(method: string, url: string, body?: unknown, contentType = 'application/json') {
+  const token = process.env.LINE_CHANNEL_ACCESS_TOKEN;
+  if (!token) throw new Error('ไม่มี LINE_CHANNEL_ACCESS_TOKEN');
+  const response = await fetch(url, {
+    method,
+    headers: { Authorization: `Bearer ${token}`, ...(body === undefined ? {} : { 'Content-Type': contentType }) },
+    body: body === undefined ? undefined : body instanceof Uint8Array ? new Blob([new Uint8Array(body)]) : JSON.stringify(body)
+  });
+  const text = await response.text();
+  // ไม่เขียน LINE user id ลง log
+  if (!response.ok) throw new Error(`LINE ${method} ${new URL(url).pathname.replace(/U[0-9a-f]{32}/g, 'U…')} ตอบ ${response.status} ${text.slice(0, 200)}`);
+  return text ? JSON.parse(text) : {};
+}
+
+async function syncEmployeeMenu() {
+  const liffId = (process.env.LIFF_ID ?? '').trim();
+  if (!process.env.LINE_CHANNEL_ACCESS_TOKEN || !liffId) return;
+  try {
+    const definition = employeeMenuDefinition(liffId);
+    const image = await readFile(EMPLOYEE_MENU_IMAGE);
+    const name = EMPLOYEE_MENU_PREFIX
+      + crypto.createHash('sha256').update(JSON.stringify(definition)).update(image).digest('hex').slice(0, 12);
+    const { richmenus = [] } = await lineApi('GET', 'https://api.line.me/v2/bot/richmenu/list') as
+      { richmenus?: { richMenuId: string; name: string }[] };
+    let menuId = richmenus.find(menu => menu.name === name)?.richMenuId;
+    if (!menuId) {
+      ({ richMenuId: menuId } = await lineApi('POST', 'https://api.line.me/v2/bot/richmenu', { ...definition, name }));
+      await lineApi('POST', `https://api-data.line.me/v2/bot/richmenu/${menuId}/content`, image, 'image/png');
+      app.log.info(`สร้างเมนูพนักงานใน LINE แล้ว ${name}`);
+    }
+    employeeMenuId = menuId ?? null;
+    const { rows } = await db.query('SELECT line_user_id, active FROM employees WHERE line_user_id IS NOT NULL');
+    const linkIds = rows.filter(row => row.active).map(row => row.line_user_id);
+    const unlinkIds = rows.filter(row => !row.active).map(row => row.line_user_id);
+    for (let i = 0; i < linkIds.length; i += 500) {
+      await lineApi('POST', 'https://api.line.me/v2/bot/richmenu/bulk/link', { richMenuId: menuId, userIds: linkIds.slice(i, i + 500) });
+    }
+    for (let i = 0; i < unlinkIds.length; i += 500) {
+      await lineApi('POST', 'https://api.line.me/v2/bot/richmenu/bulk/unlink', { userIds: unlinkIds.slice(i, i + 500) });
+    }
+    // ลบเฉพาะเมนูพนักงานรุ่นเก่าที่ระบบนี้สร้าง ไม่แตะเมนูอื่น
+    for (const old of richmenus.filter(menu => menu.name.startsWith(EMPLOYEE_MENU_PREFIX) && menu.name !== name)) {
+      await lineApi('DELETE', `https://api.line.me/v2/bot/richmenu/${old.richMenuId}`);
+    }
+    app.log.info({ linked: linkIds.length, unlinked: unlinkIds.length }, 'ผูกเมนูพนักงานใน LINE แล้ว');
+  } catch (error) {
+    app.log.warn({ error: (error as Error).message }, 'ตั้งเมนูพนักงานใน LINE ไม่สำเร็จ');
+  }
+}
+
+// ผูกหรือถอดเมนูพนักงานของคนเดียว ไม่โยน error ให้งานหลักพัง
+async function setEmployeeMenu(userId: string | null | undefined, linked: boolean) {
+  if (!userId || (linked && !employeeMenuId)) return;
+  try {
+    if (linked) await lineApi('POST', `https://api.line.me/v2/bot/user/${userId}/richmenu/${employeeMenuId}`);
+    else await lineApi('DELETE', `https://api.line.me/v2/bot/user/${userId}/richmenu`);
+  } catch (error) {
+    app.log.warn({ error: (error as Error).message }, linked ? 'ผูกเมนูพนักงานไม่สำเร็จ' : 'ถอดเมนูพนักงานไม่สำเร็จ');
   }
 }
 
@@ -560,6 +642,7 @@ app.post<{ Body: { employeeCode: string; name: string; lineUserId?: string } & E
        details.phone ?? null, details.address ?? null, details.start_date ?? null, details.ethnicity ?? null,
        details.shift_id ?? null, details.employee_type_id ?? null, details.department_id ?? null]
     );
+    await setEmployeeMenu(rows[0].line_user_id, rows[0].active);
     return reply.code(201).send(rows[0]);
   } catch (error) {
     const constraint = constraintMessage(error);
@@ -589,6 +672,8 @@ app.patch<{ Params: { id: string }; Body: { name?: string; active?: boolean; can
       [request.params.id, ...columns.map(column => updates[column])]
     );
     if (!rows.length) return reply.code(404).send({ error: 'ไม่พบพนักงาน' });
+    // ปิดการใช้งานแล้วเมนูพนักงานต้องหาย เปิดกลับก็ได้เมนูคืน
+    if (updates.active !== undefined) await setEmployeeMenu(rows[0].line_user_id, rows[0].active);
     return rows[0];
   } catch (error) {
     const constraint = constraintMessage(error);
@@ -3111,6 +3196,7 @@ async function handleLineCommand(userId: string, command: string): Promise<strin
        RETURNING name`, [userId, registration[1]]
     );
     if (!result.rowCount) return 'ไม่พบรหัสพนักงาน หรือบัญชี LINE นี้ถูกผูกกับพนักงานคนอื่นแล้ว';
+    await setEmployeeMenu(userId, true);
     const registered = liffLink();
     return `ลงทะเบียนสำเร็จ: ${result.rows[0].name}\nพิมพ์ “เมนู” เพื่อดูคำสั่ง`
       + (registered ? `\n\nลงเวลาพร้อมพิกัด GPS แตะลิงก์นี้\n${registered}` : '');
@@ -3237,4 +3323,6 @@ if (bootstrapEmail) {
   }
 }
 setInterval(notifyTick, 60_000);
+// ไม่รอ ให้เว็บขึ้นก่อน ถ้า LINE ช้าหรือพังก็แค่เขียน log
+void syncEmployeeMenu();
 await app.listen({ host: '0.0.0.0', port });
