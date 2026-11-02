@@ -617,6 +617,23 @@
               <label class="form-label small mb-1" for="missingNote">หมายเหตุที่จะบันทึกไปกับทุกรายการ</label>
               <input class="form-control form-control-sm" id="missingNote" maxlength="160" placeholder="เช่น ลืมสแกน หัวหน้ายืนยันแล้ว">
             </div>
+            <!-- ใส่เวลาเองได้ทุกวัน รวมวันหยุดที่ไม่ขึ้นในตารางด้านล่าง เช่น ช่างมาทำงานวันอาทิตย์ -->
+            <div class="bg-light border rounded-3 px-3 py-3 mt-3">
+              <div class="fw-semibold"><i class="bi bi-pencil-square me-1"></i>ใส่เวลาเอง</div>
+              <div class="small text-secondary mb-2">ใช้กับวันที่ไม่ขึ้นในตารางด้านล่าง เช่น มาทำงานวันหยุด ใส่เฉพาะช่องที่ยังไม่มีเวลา หมายเหตุใช้ข้อความจากช่องด้านบน</div>
+              <div class="d-flex flex-wrap gap-2 align-items-end">
+                <div><label class="form-label small mb-1" for="manualEmployee">พนักงาน</label>
+                  <select class="form-select form-select-sm" id="manualEmployee" style="width:13rem"></select></div>
+                <div><label class="form-label small mb-1" for="manualDate">วันที่</label>
+                  <input class="form-control form-control-sm" type="date" id="manualDate" style="width:9.5rem"></div>
+                <div><label class="form-label small mb-1" for="manualIn">เวลาเข้า</label>
+                  <input class="form-control form-control-sm" type="time" id="manualIn" style="width:7.5rem"></div>
+                <div><label class="form-label small mb-1" for="manualOut">เวลาออก</label>
+                  <input class="form-control form-control-sm" type="time" id="manualOut" style="width:7.5rem"></div>
+                <button type="button" class="btn btn-success btn-sm" id="manualSaveBtn"><i class="bi bi-check2 me-1"></i>บันทึก</button>
+              </div>
+              <div class="small mt-2" id="manualDayInfo"></div>
+            </div>
           </div>
           <div class="card-body p-0"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
             <thead class="table-light"><tr>
@@ -3343,6 +3360,7 @@
           `<option value="${esc(employee.id)}">${esc(employee.employee_code)} ${esc(employee.name)}</option>`)).join('');
         pair.employee.value = visible.some(employee => String(employee.id) === previous) ? previous : '';
       }
+      fillManualEmployees();
     }
 
     // ===== ลืมลงเวลา =====
@@ -3472,6 +3490,109 @@
       missingTo.value = to;
       loadMissing(); loadManualList();
     });
+
+    // ===== ใส่เวลาเอง: วันไหนก็ได้ รวมวันหยุดที่ไม่ขึ้นในรายการลืมลงเวลา =====
+    // ใช้รายงานรายวันบอกว่าวันนั้นเป็นวันหยุดไหม และมีเวลาเข้าออกอยู่แล้วหรือยัง จะได้ไม่บันทึกซ้ำ
+    function fillManualEmployees() {
+      const previous = manualEmployee.value;
+      const visible = employeesInDepartment(missingDepartment.value).filter(employee => employee.active !== false);
+      manualEmployee.innerHTML = ['<option value="">เลือกพนักงาน</option>'].concat(visible.map(employee =>
+        `<option value="${esc(employee.id)}">${esc(employee.employee_code)} ${esc(employee.name)}</option>`)).join('');
+      manualEmployee.value = visible.some(employee => String(employee.id) === previous) ? previous : '';
+    }
+
+    // พนักงานและวันที่ตามตัวกรองด้านบน ใช้วันสุดท้ายของช่วงแต่ไม่เกินวันนี้
+    function followMissingFilters() {
+      if (missingEmployee.value) manualEmployee.value = missingEmployee.value;
+      const today = bangkokToday();
+      if (missingTo.value) manualDate.value = missingTo.value > today ? today : missingTo.value;
+      return loadManualDay();
+    }
+
+    async function loadManualDay(notice = '') {
+      manualDate.max = bangkokToday();
+      for (const input of [manualIn, manualOut]) { input.disabled = false; input.value = input.dataset.saved ? '' : input.value; delete input.dataset.saved; }
+      const employeeId = manualEmployee.value;
+      const date = manualDate.value;
+      if (!employeeId || !date) { manualDayInfo.innerHTML = notice; return; }
+      if (date > bangkokToday()) {
+        manualDayInfo.innerHTML = '<span class="text-danger">ใส่เวลาของวันที่ยังไม่ถึงไม่ได้</span>';
+        return;
+      }
+      try {
+        const data = await fetch(`/api/reports/attendance?from=${date}&to=${date}&employeeId=${encodeURIComponent(employeeId)}`).then(r => r.json());
+        // ผู้ใช้เปลี่ยนตัวเลือกระหว่างรอ ผลนี้ไม่ใช่ของวันที่เลือกแล้ว
+        if (employeeId !== manualEmployee.value || date !== manualDate.value) return;
+        const row = data.rows?.[0];
+        if (!row) { manualDayInfo.innerHTML = notice; return; }
+        // ช่องที่มีเวลาอยู่แล้วล็อกไว้ เพราะระบบเก็บเวลาเข้าและออกได้วันละครั้ง
+        for (const [input, value] of [[manualIn, row.first_in], [manualOut, row.last_out]]) {
+          if (value) { input.value = value; input.disabled = true; input.dataset.saved = '1'; }
+        }
+        const kind = row.leave_type
+          ? `<span class="badge text-bg-info">${esc(row.leave_type)}</span>`
+          : row.is_workday
+            ? `<span class="badge text-bg-light border">กะ ${esc(row.shift_name)} ${esc(row.shift_start)}–${esc(row.shift_end)}</span>`
+            : '<span class="badge text-bg-secondary">วันหยุด / ไม่มีกะ</span>';
+        const scans = `เข้า ${row.first_in ? esc(row.first_in) : 'ยังไม่มี'} · ออก ${row.last_out ? esc(row.last_out) : 'ยังไม่มี'}`;
+        const holiday = !row.is_workday && !row.leave_type
+          ? `<div class="text-warning-emphasis mt-1"><i class="bi bi-exclamation-triangle me-1"></i>วันหยุดยังไม่นับค่าแรง ถ้าจะจ่ายค่าแรงวันนั้น ให้ตั้ง<a href="#schedule">ตารางรายวัน</a>ของวันนั้นเป็นกะทำงานด้วย</div>`
+          : '';
+        manualDayInfo.innerHTML = `${notice}<div>${kind} <span class="text-secondary ms-1">${scans}</span></div>${holiday}`;
+      } catch {
+        manualDayInfo.innerHTML = notice;
+      }
+    }
+
+    manualSaveBtn.addEventListener('click', async () => {
+      const fail = text => { manualDayInfo.innerHTML = `<span class="text-danger">${esc(text)}</span>`; };
+      const employeeId = manualEmployee.value;
+      const date = manualDate.value;
+      if (!employeeId) return fail('เลือกพนักงานก่อน');
+      if (!date) return fail('เลือกวันที่ก่อน');
+      if (date > bangkokToday()) return fail('ใส่เวลาของวันที่ยังไม่ถึงไม่ได้');
+      const jobs = [];
+      if (manualIn.value && !manualIn.disabled) jobs.push({ eventType:'check_in', time:manualIn.value });
+      if (manualOut.value && !manualOut.disabled) jobs.push({ eventType:'check_out', time:manualOut.value });
+      if (!jobs.length) return fail('ใส่เวลาเข้าหรือเวลาออกอย่างน้อยหนึ่งช่อง');
+      // ระบบคิดชั่วโมงทำงานจากเข้าและออกในวันเดียวกัน ออกก่อนเข้าจะได้ศูนย์ชั่วโมง
+      if (manualIn.value && manualOut.value && manualOut.value <= manualIn.value) {
+        return fail('เวลาออกต้องหลังเวลาเข้า ถ้าเลิกงานหลังเที่ยงคืน ให้ใส่เวลาออกในวันถัดไป');
+      }
+      const label = manualSaveBtn.innerHTML;
+      manualSaveBtn.disabled = true;
+      manualSaveBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+      const failures = [];
+      for (const job of jobs) {
+        try {
+          const response = await fetch('/api/time-logs/manual', {
+            method: 'POST',
+            headers: { 'Content-Type':'application/json' },
+            body: JSON.stringify({ employeeId, workDate: date, eventType: job.eventType, time: job.time, note: missingNote.value })
+          });
+          if (!response.ok) {
+            const result = await response.json().catch(() => ({}));
+            failures.push(result.error ?? 'บันทึกไม่สำเร็จ');
+          }
+        } catch {
+          failures.push('ไม่สามารถเชื่อมต่อ API ได้');
+        }
+      }
+      manualSaveBtn.disabled = false;
+      manualSaveBtn.innerHTML = label;
+      if (!failures.length) { manualIn.value = ''; manualOut.value = ''; }
+      await loadManualDay(failures.length
+        ? `<div class="text-danger">${esc(failures[0])}</div>`
+        : '<div class="text-success"><i class="bi bi-check2-circle me-1"></i>บันทึกแล้ว</div>');
+      await loadMissing();
+      await loadManualList();
+      await loadDashboard();
+    });
+
+    [manualEmployee, manualDate].forEach(element => element.addEventListener('change', () => loadManualDay()));
+    [missingFrom, missingTo, missingEmployee, missingDepartment].forEach(element =>
+      element.addEventListener('change', followMissingFilters));
+    [missingLast7, missingThisMonth].forEach(button => button.addEventListener('click', followMissingFilters));
 
     // ===== รายงาน =====
     const minutesToHm = minutes => minutes === null || minutes === undefined ? '' : `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2,'0')}`;
@@ -3791,7 +3912,7 @@
     const PAGE_LOADERS = {
       schedule: () => [loadDaySchedule()],
       leaves: () => [loadLeaveList()],
-      missing: () => [loadMissing(), loadManualList()],
+      missing: () => [loadMissing(), loadManualList(), manualDate.value ? loadManualDay() : followMissingFilters()],
       reports: () => [loadReport()],
       overview: () => [loadOverview()],
       pay: () => [loadPayroll(), loadOt()],
