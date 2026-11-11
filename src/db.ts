@@ -66,6 +66,10 @@ export async function initializeDatabase() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
     CREATE INDEX IF NOT EXISTS payroll_entries_lookup_idx ON payroll_entries(employee_id, entry_date);
+    -- ไฟล์หลักฐานการเบิกและการจ่ายเงิน เช่นสลิปโอน เก็บในโฟลเดอร์ uploads เดียวกับใบเสร็จ
+    ALTER TABLE payroll_entries ADD COLUMN IF NOT EXISTS attachment_file VARCHAR(80);
+    ALTER TABLE payroll_entries ADD COLUMN IF NOT EXISTS attachment_mime VARCHAR(40);
+    ALTER TABLE payroll_entries ADD COLUMN IF NOT EXISTS attachment_bytes INTEGER;
     CREATE TABLE IF NOT EXISTS shifts (
       id BIGSERIAL PRIMARY KEY,
       name VARCHAR(80) UNIQUE NOT NULL,

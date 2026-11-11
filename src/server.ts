@@ -4,7 +4,7 @@ import path from 'node:path';
 import Fastify, { type FastifyRequest } from 'fastify';
 import fastifyStatic from '@fastify/static';
 import { db, initializeDatabase } from './db.js';
-import { removeExpensePhoto, saveExpensePhoto, sendPhoto } from './photos.js';
+import { decodeUpload, removeExpensePhoto, saveExpensePhoto, sendPhoto, storeUpload } from './photos.js';
 import {
   type AdminIdentity, type Level, LEVELS, PAGE_KEYS, PAGE_LABELS, ROLES, ROLE_LABELS,
   SESSION_COOKIE, canRead, canWrite, clearSessionCookie, findSession, hashPassword, hashToken,
@@ -814,8 +814,8 @@ app.get<{ Params: { id: string } }>('/api/payroll/entries/:id/allocations', asyn
 type PayRunItem = { key?: string; source?: string; expenseId?: string; advanceId?: string;
   wageFrom?: string; wageTo?: string; amount?: number | string; label?: string };
 
-app.post<{ Body: { employeeId?: string; payDate?: string; asOf?: string; method?: string; note?: string; items?: PayRunItem[] } }>(
-  '/api/payruns', async (request, reply) => {
+app.post<{ Body: { employeeId?: string; payDate?: string; asOf?: string; method?: string; note?: string; items?: PayRunItem[]; attachment?: string } }>(
+  '/api/payruns', { bodyLimit: 6 * 1024 * 1024 }, async (request, reply) => {
   if (!canWrite(request.admin?.permissions.advance ?? 'none')) {
     return reply.code(403).send({ error: 'ไม่มีสิทธิ์บันทึกการจ่ายเงิน' });
   }
@@ -826,6 +826,8 @@ app.post<{ Body: { employeeId?: string; payDate?: string; asOf?: string; method?
   const items = Array.isArray(request.body?.items) ? request.body!.items! : [];
   if (!items.length) return reply.code(400).send({ error: 'ต้องเลือกอย่างน้อยหนึ่งรายการ' });
   if (items.length > 200) return reply.code(400).send({ error: 'เลือกรายการได้ไม่เกิน 200 รายการต่อครั้ง' });
+  const upload = decodeUpload(request.body?.attachment, 'ไฟล์แนบ');
+  if (upload && 'error' in upload) return reply.code(400).send({ error: upload.error });
 
   // ตรวจกับรายการค้างจริงฝั่งเซิร์ฟเวอร์เสมอ ไม่เชื่อยอดที่หน้าจอส่งมา
   // ต้องคิดถึงวันเดียวกับที่หน้าจอคิด (คิดยอดถึงวันที่) ไม่ใช่วันที่จ่าย
@@ -892,17 +894,20 @@ app.post<{ Body: { employeeId?: string; payDate?: string; asOf?: string; method?
     return reply.code(400).send({ error: 'รายการที่เลือกหักกันแล้วติดลบ กรุณาเลือกรายการให้ยอดเป็นบวก' });
   }
 
+  // ไฟล์แนบผูกกับการโอนครั้งนี้ ถ้าหักเงินที่จ่ายไว้แล้วจนไม่ต้องโอนเพิ่ม จะไม่มีรายการให้ผูก จึงไม่เก็บไฟล์
+  const saved = upload && transfer > 0 ? await storeUpload(upload) : null;
   const client = await db.connect();
   try {
     await client.query('BEGIN');
     let paymentId: string | null = null;
     if (transfer > 0) {
       const payment = await client.query(
-        `INSERT INTO payroll_entries (employee_id, entry_date, kind, amount, method, note)
-         VALUES ($1, $2::date, 'payment', $3, $4, $5) RETURNING id`,
+        `INSERT INTO payroll_entries (employee_id, entry_date, kind, amount, method, note, attachment_file, attachment_mime, attachment_bytes)
+         VALUES ($1, $2::date, 'payment', $3, $4, $5, $6, $7, $8) RETURNING id`,
         [employeeId, payDate.value, transfer,
          String(request.body?.method ?? '').trim().slice(0, 20) || null,
-         String(request.body?.note ?? '').trim().slice(0, 160) || null]);
+         String(request.body?.note ?? '').trim().slice(0, 160) || null,
+         saved?.file ?? null, saved?.mime ?? null, saved?.bytes ?? null]);
       paymentId = String(payment.rows[0].id);
     }
     for (const row of plan) {
@@ -916,10 +921,12 @@ app.post<{ Body: { employeeId?: string; payDate?: string; asOf?: string; method?
     }
     await client.query('COMMIT');
     await writeAudit(request.admin ?? null, 'payrun.create', `employee:${employeeId}`,
-      { total, creditUsed, transfer, items: prepared.length, payDate: payDate.value });
-    return reply.code(201).send({ id: paymentId, total, credit_used: creditUsed, transfer, items: prepared.length });
+      { total, creditUsed, transfer, items: prepared.length, payDate: payDate.value, attachment: Boolean(saved) });
+    return reply.code(201).send({ id: paymentId, total, credit_used: creditUsed, transfer, items: prepared.length,
+      attachment: Boolean(saved), attachment_skipped: Boolean(upload && !saved) });
   } catch (error) {
     await client.query('ROLLBACK');
+    await removeExpensePhoto(saved?.file);
     throw error;
   } finally {
     client.release();
@@ -2357,7 +2364,8 @@ app.get<{ Querystring: { from?: string; to?: string; kind?: string; employeeId?:
   const { rows } = await db.query(`
     SELECT p.id, p.employee_id, e.employee_code, e.name,
            to_char(p.entry_date, 'YYYY-MM-DD') AS entry_date,
-           p.kind, p.amount::float8 AS amount, p.method, p.note
+           p.kind, p.amount::float8 AS amount, p.method, p.note,
+           (p.attachment_file IS NOT NULL) AS has_attachment, p.attachment_mime
     FROM payroll_entries p JOIN employees e ON e.id = p.employee_id
     WHERE p.entry_date BETWEEN $1::date AND $2::date AND ($3 = '' OR p.kind = $3)
       AND ($4 = '' OR p.employee_id = NULLIF($4, '')::bigint)
@@ -2366,7 +2374,8 @@ app.get<{ Querystring: { from?: string; to?: string; kind?: string; employeeId?:
   return rows;
 });
 
-app.post<{ Body: { employeeId?: string | number; entryDate?: string; kind?: string; amount?: number | string; method?: string; note?: string } }>('/api/payroll/entries', async (request, reply) => {
+// bodyLimit สูงกว่าเส้นทางอื่นเพราะไฟล์แนบถูกส่งมาเป็น base64 ซึ่งใหญ่กว่าไฟล์จริงราวหนึ่งในสาม
+app.post<{ Body: { employeeId?: string | number; entryDate?: string; kind?: string; amount?: number | string; method?: string; note?: string; attachment?: string } }>('/api/payroll/entries', { bodyLimit: 6 * 1024 * 1024 }, async (request, reply) => {
   const employeeId = String(request.body.employeeId ?? '').trim();
   if (!/^\d+$/.test(employeeId)) return reply.code(400).send({ error: 'ต้องเลือกพนักงาน' });
   const entryDate = parseIsoDate(String(request.body.entryDate ?? '').trim());
@@ -2379,23 +2388,39 @@ app.post<{ Body: { employeeId?: string | number; entryDate?: string; kind?: stri
   }
   const method = String(request.body.method ?? '').trim().slice(0, 20) || null;
   const note = String(request.body.note ?? '').trim() || null;
+  const upload = decodeUpload(request.body.attachment, 'ไฟล์แนบ');
+  if (upload && 'error' in upload) return reply.code(400).send({ error: upload.error });
+  const saved = upload ? await storeUpload(upload) : null;
   try {
     const { rows } = await db.query(`
-      INSERT INTO payroll_entries (employee_id, entry_date, kind, amount, method, note)
-      VALUES ($1, $2::date, $3, $4, $5, $6)
-      RETURNING id, employee_id, to_char(entry_date, 'YYYY-MM-DD') AS entry_date, kind, amount::float8 AS amount, method, note
-    `, [employeeId, entryDate.value, kind, Math.round(amount * 100) / 100, method, note]);
+      INSERT INTO payroll_entries (employee_id, entry_date, kind, amount, method, note, attachment_file, attachment_mime, attachment_bytes)
+      VALUES ($1, $2::date, $3, $4, $5, $6, $7, $8, $9)
+      RETURNING id, employee_id, to_char(entry_date, 'YYYY-MM-DD') AS entry_date, kind, amount::float8 AS amount, method, note,
+                (attachment_file IS NOT NULL) AS has_attachment
+    `, [employeeId, entryDate.value, kind, Math.round(amount * 100) / 100, method, note,
+        saved?.file ?? null, saved?.mime ?? null, saved?.bytes ?? null]);
     return reply.code(201).send(rows[0]);
   } catch (error) {
+    // บันทึกรายการไม่ได้ ไฟล์ที่เขียนไว้แล้วต้องลบทิ้ง ไม่ให้เหลือไฟล์ที่ไม่มีรายการไหนอ้างถึง
+    await removeExpensePhoto(saved?.file);
     const { code } = error as { code?: string };
     if (code === '23503') return reply.code(400).send({ error: 'ไม่พบพนักงาน' });
     throw error;
   }
 });
 
+app.get<{ Params: { id: string } }>('/api/payroll/entries/:id/attachment', async (request, reply) => {
+  if (!/^\d+$/.test(request.params.id)) return reply.code(400).send({ error: 'รหัสอ้างอิงรายการไม่ถูกต้อง' });
+  const { rows } = await db.query('SELECT attachment_file, attachment_mime FROM payroll_entries WHERE id = $1', [request.params.id]);
+  if (!rows.length || !rows[0].attachment_file) return reply.code(404).send({ error: 'ไม่พบไฟล์แนบ' });
+  return sendPhoto(reply, rows[0].attachment_file, rows[0].attachment_mime ?? 'image/jpeg',
+    { notFound: 'ไม่พบไฟล์แนบ', pdfName: 'attachment.pdf' });
+});
+
 app.delete<{ Params: { id: string } }>('/api/payroll/entries/:id', async (request, reply) => {
   if (!/^\d+$/.test(request.params.id)) return reply.code(400).send({ error: 'รหัสอ้างอิงรายการไม่ถูกต้อง' });
-  await db.query('DELETE FROM payroll_entries WHERE id = $1', [request.params.id]);
+  const { rows } = await db.query('DELETE FROM payroll_entries WHERE id = $1 RETURNING attachment_file', [request.params.id]);
+  await removeExpensePhoto(rows[0]?.attachment_file);
   return reply.code(204).send();
 });
 

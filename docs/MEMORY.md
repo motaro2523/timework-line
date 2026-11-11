@@ -177,7 +177,8 @@
 | PUT | `/api/ot/approve` | อนุมัติหรือแก้นาที OT ของวันนั้น |
 | DELETE | `/api/ot/approve/:employeeId/:workDate` | ถอนการอนุมัติ |
 | POST | `/api/ot/approve/bulk` | อนุมัติทุกวันที่มี OT ในช่วงด้วยคำสั่งเดียว |
-| GET | `/api/payroll/entries?from=&to=&kind=&employeeId=` | รายการเบิกและจ่ายเงิน กรองรายคนได้ด้วย `employeeId` |
+| GET | `/api/payroll/entries?from=&to=&kind=&employeeId=` | รายการเบิกและจ่ายเงิน กรองรายคนได้ด้วย `employeeId` · มี `has_attachment` `attachment_mime` |
+| GET | `/api/payroll/entries/:id/attachment` | ไฟล์แนบของรายการเบิกจ่าย เสิร์ฟด้วย `sendPhoto` (nosniff, CSP sandbox, no-store, PDF เป็น attachment.pdf) ใช้สิทธิ์ `advance` ตาม `ROUTE_PERMISSIONS` |
 | POST | `/api/payroll/entries` | บันทึกการเบิกหรือการจ่ายเงิน |
 | DELETE | `/api/payroll/entries/:id` | ลบรายการเบิกหรือจ่ายเงิน |
 | GET | `/api/payroll/entries/:id/allocations` | การจ่ายครั้งนั้นไปปิดรายการไหนบ้าง |
@@ -300,6 +301,7 @@
 - `/api/reports/attendance` `/api/payroll` และ `/api/time-logs/missing` รับ `departmentId` เพิ่มเป็นพารามิเตอร์ตัวที่ 4 ของ SQL ค่าว่างหมายถึงไม่กรอง ตรวจด้วย `parseFilterId()`
 - `/api/time-logs/missing` ตัดวันนี้ออกด้วย `work_date < (NOW() AT TIME ZONE 'Asia/Bangkok')::date` เพราะวันนี้ยังไม่ถือว่าลืม และตัดวันลา วันหยุดตามตาราง กับพนักงานที่ปิดใช้งานออก
 - กล่อง ใส่เวลาเอง ในหน้าลืมลงเวลา (`manualEmployee` `manualDate` `manualIn` `manualOut`) ยิง `POST /api/time-logs/manual` ตัวเดียวกับตาราง และอ่านสถานะของวันนั้นจาก `GET /api/reports/attendance?from=วัน&to=วัน&employeeId=` เพื่อล็อกช่องที่มีเวลาแล้ว (กัน 409) และเตือนว่าวันหยุดยังไม่นับค่าแรง · `computePayroll` และ `otDailySql` นับค่าแรงและ OT เฉพาะวันที่ `s.id IS NOT NULL` วันหยุดที่มาทำงานจึงได้ 0 บาทจนกว่าจะตั้งตารางรายวันเป็นกะ · ฝั่งเซิร์ฟเวอร์ยังรับวันในอนาคตได้ หน้าจอเป็นตัวกันไว้
+- **ไฟล์แนบการเบิกจ่าย** เก็บที่ `payroll_entries.attachment_file/attachment_mime/attachment_bytes` ไฟล์จริงอยู่ใน `UPLOAD_DIR` เดียวกับใบเสร็จ (volume `timework_uploads` สำรองพร้อมกัน) · `src/photos.ts` แยกเป็น `decodeUpload(value, label)` ตรวจ base64 ขนาด 3 MB และชนิดจากไบต์ขึ้นต้น กับ `storeUpload()` เขียนไฟล์ · `saveExpensePhoto` ของใบเสร็จเรียกสองตัวนี้ ข้อความเดิมไม่เปลี่ยน · `POST /api/payroll/entries` และ `POST /api/payruns` รับ `attachment` (data URL) มี `bodyLimit` 6 MB · payrun ตรวจไฟล์ก่อนทำอย่างอื่น แต่เขียนไฟล์เฉพาะเมื่อ `transfer > 0` ถ้าเงินที่จ่ายไว้แล้วปิดหมดจะตอบ `attachment_skipped: true` · บันทึกไม่สำเร็จหรือ ROLLBACK ต้องลบไฟล์ที่เขียนไปแล้ว · `DELETE /api/payroll/entries/:id` ลบไฟล์ตาม · ฝั่งหน้าเว็บเก็บไฟล์ที่กำลังย่อเป็น promise ใน `pendingAttachments` กดบันทึกระหว่างย่อรูปจะรอให้เสร็จก่อนส่ง
 - `DELETE /api/time-logs/manual/:id` ลบได้เฉพาะแถวที่ `source = 'manual'` การสแกนจาก LINE ลบไม่ได้ ตั้งใจให้เก็บเป็นหลักฐาน ถ้าต้องแก้ค่าที่สแกนผิดต้องทำที่ฐานข้อมูลโดยตรงและควรบันทึกเหตุผลไว้
 - การเติมเวลาย้อนหลังกันซ้ำด้วยการเช็คว่ามี event_type เดียวกันของวันนั้นอยู่แล้วหรือไม่ ตอบ 409 ถ้ามี
 - `/api/schedules/range` จำกัดช่วงไม่เกิน 62 วัน ใช้ `generate_series` คูณกับตารางพนักงาน จึงได้ทุกช่องในคำสั่งเดียว

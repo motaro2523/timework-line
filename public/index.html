@@ -824,6 +824,11 @@
                 <input class="form-control" id="entryNote" maxlength="160" placeholder="เช่น เบิกล่วงหน้าครึ่งเดือน">
               </div>
               <div class="col-12">
+                <label class="form-label mb-1" for="entryFile">แนบไฟล์ <span class="text-secondary small fw-normal">ไม่บังคับ · รูปหรือ PDF ไม่เกิน 3 MB</span></label>
+                  <input class="form-control" type="file" id="entryFile" accept="image/*,application/pdf">
+                  <div class="small text-secondary mt-1" id="entryFileInfo"></div>
+              </div>
+              <div class="col-12">
                 <button class="btn btn-success w-100 py-2 fw-bold" id="entrySaveBtn"><i class="bi bi-plus-circle me-1"></i>บันทึกรายการ</button>
               </div>
             </div>
@@ -907,6 +912,11 @@
                 <div class="mb-3">
                   <label class="form-label mb-1" for="payrunNote">หมายเหตุ</label>
                   <input class="form-control" id="payrunNote" maxlength="160" placeholder="เช่น โอนพร้อมเพย์ 08/10">
+                </div>
+                <div class="mb-3">
+                  <label class="form-label mb-1" for="payrunFile">แนบไฟล์ <span class="text-secondary small fw-normal">ไม่บังคับ · รูปหรือ PDF ไม่เกิน 3 MB</span></label>
+                  <input class="form-control" type="file" id="payrunFile" accept="image/*,application/pdf">
+                  <div class="small text-secondary mt-1" id="payrunFileInfo"></div>
                 </div>
                 <button class="btn btn-success w-100 py-2 fw-bold" id="payrunSaveBtn" disabled><i class="bi bi-send-check me-1"></i>บันทึกการจ่าย</button>
                 <div class="small mt-2" id="payrunMsg"></div>
@@ -2789,7 +2799,7 @@
 
     async function loadPayrunHistory(employeeId) {
       try {
-        const rows = await fetch(`/api/payroll/entries?from=2000-01-01&to=2100-12-31&kind=payment`).then(r => r.json());
+        const rows = await fetch(`/api/payroll/entries?from=2000-01-01&to=2100-12-31&kind=payment&employeeId=${encodeURIComponent(employeeId)}`).then(r => r.json());
         const mine = (Array.isArray(rows) ? rows : []).filter(row => String(row.employee_id ?? '') === String(employeeId));
         setSummary(payrunHistorySummary, mine.length ? `จ่ายไปแล้ว ${mine.length} ครั้ง` : 'ยังไม่เคยจ่ายให้คนนี้');
         if (!mine.length) { payrunHistory.innerHTML = emptyRow(4, 'ยังไม่เคยจ่ายให้คนนี้'); return; }
@@ -2802,7 +2812,7 @@
             <td class="small">${parts.length
               ? parts.map(part => `<div>${esc(part.label)} <span class="text-secondary">${baht(part.amount)}</span></div>`).join('')
               : `<span class="text-secondary">${esc(row.note) || 'บันทึกก่อนมีหน้านี้ จึงไม่รู้ว่าจ่ายค่าอะไร'}</span>`}</td>
-            <td class="text-nowrap">${esc(row.method) || dash}</td>
+            <td class="text-nowrap">${esc(row.method) || dash}${row.has_attachment ? `<span class="ms-2">${attachmentLink(row)}</span>` : ''}</td>
             <td class="text-end pe-4 fw-semibold">${baht(row.amount)}</td>
           </tr>`;
         }).join('');
@@ -2835,7 +2845,8 @@
         const response = await fetch('/api/payruns', {
           method:'POST', headers:{ 'Content-Type':'application/json' },
           body: JSON.stringify({ employeeId: payrunEmployee.value, payDate: payrunDate.value,
-            asOf: payrunAsOf.value, method: payrunMethod.value, note: payrunNote.value, items })
+            asOf: payrunAsOf.value, method: payrunMethod.value, note: payrunNote.value, items,
+            attachment: await takeAttachment(payrunFile) })
         });
         const result = await response.json().catch(() => ({}));
         if (!response.ok) {
@@ -2844,8 +2855,10 @@
         }
         payrunMsg.innerHTML = `<span class="text-success-emphasis">${result.transfer > 0
           ? `บันทึกการโอน ${baht(result.transfer)} บาทแล้ว`
-          : 'บันทึกแล้ว ไม่มีการโอนเพิ่ม'}${result.credit_used > 0 ? ` · หักเงินที่จ่ายไว้แล้ว ${baht(result.credit_used)} บาท` : ''}</span>`;
+          : 'บันทึกแล้ว ไม่มีการโอนเพิ่ม'}${result.credit_used > 0 ? ` · หักเงินที่จ่ายไว้แล้ว ${baht(result.credit_used)} บาท` : ''}`
+          + `${result.attachment ? ' · แนบไฟล์แล้ว' : ''}${result.attachment_skipped ? ' · ไม่มียอดโอนใหม่ จึงไม่ได้เก็บไฟล์แนบ' : ''}</span>`;
         payrunNote.value = '';
+        clearAttachment(payrunFile, payrunFileInfo);
         await loadPayrun();
         loadEntryList();
         loadPayroll();
@@ -2856,6 +2869,81 @@
         renderPayrunTotal();
       }
     });
+
+
+    // ===== แนบไฟล์หลักฐานการเบิกและการจ่ายเงิน เช่นสลิปโอน =====
+    // รูปย่อในเครื่องก่อนส่ง (ด้านยาวสุด 1600 จุด บีบเป็น JPEG) แบบเดียวกับใบเสร็จในหน้า LINE ส่วน PDF ส่งไฟล์เดิม
+    // เก็บเป็น promise ไว้ ถ้ากดบันทึกระหว่างที่ยังย่อรูปไม่เสร็จ จะรอให้เสร็จก่อนส่ง ไม่ส่งไปโดยไม่มีไฟล์
+    const ATTACHMENT_MAX_BYTES = 3 * 1024 * 1024;
+    const pendingAttachments = new Map();
+    const attachmentLink = row => row.has_attachment
+      ? `<a class="btn btn-sm btn-outline-secondary me-1" href="/api/payroll/entries/${encodeURIComponent(row.id)}/attachment" target="_blank" rel="noopener" title="${row.attachment_mime === 'application/pdf' ? 'ดาวน์โหลดไฟล์แนบ (PDF)' : 'เปิดไฟล์แนบ'}"><i class="bi bi-paperclip"></i></a>`
+      : '';
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('อ่านไฟล์ไม่ได้'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function shrinkImageFile(file) {
+      const url = URL.createObjectURL(file);
+      try {
+        const image = await new Promise((resolve, reject) => {
+          const element = new Image();
+          element.onload = () => resolve(element);
+          element.onerror = () => reject(new Error('อ่านไฟล์รูปไม่ได้'));
+          element.src = url;
+        });
+        const scale = Math.min(1, 1600 / (Math.max(image.naturalWidth, image.naturalHeight) || 1));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('เบราว์เซอร์นี้ย่อรูปไม่ได้');
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL('image/jpeg', 0.82);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    function setupAttachment(input, info) {
+      input.addEventListener('change', () => {
+        info.textContent = '';
+        info.classList.remove('text-danger');
+        const file = input.files?.[0];
+        if (!file) { pendingAttachments.delete(input); return; }
+        const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+        const fail = text => { input.value = ''; info.textContent = text; info.classList.add('text-danger'); return null; };
+        info.textContent = isPdf ? 'กำลังอ่านไฟล์...' : 'กำลังย่อรูป...';
+        pendingAttachments.set(input, (async () => {
+          if (!isPdf && !file.type.startsWith('image/')) return fail('แนบได้เฉพาะรูปภาพหรือ PDF');
+          if (isPdf && file.size > ATTACHMENT_MAX_BYTES) return fail('ไฟล์ PDF ต้องไม่เกิน 3 MB');
+          try {
+            const data = isPdf ? await readFileAsDataUrl(file) : await shrinkImageFile(file);
+            const bytes = Math.floor((data.length - data.indexOf(',') - 1) * 3 / 4);
+            if (bytes > ATTACHMENT_MAX_BYTES) return fail('ไฟล์ต้องไม่เกิน 3 MB');
+            info.textContent = `${file.name} · ${Math.max(1, Math.round(bytes / 1024)).toLocaleString('th-TH')} KB${isPdf ? '' : ' หลังย่อรูป'}`;
+            return data;
+          } catch {
+            return fail('อ่านไฟล์นี้ไม่ได้ แนบได้เฉพาะรูปภาพหรือ PDF');
+          }
+        })());
+      });
+    }
+    const takeAttachment = async input => (await pendingAttachments.get(input)) ?? null;
+    function clearAttachment(input, info) {
+      pendingAttachments.delete(input);
+      input.value = '';
+      info.textContent = '';
+      info.classList.remove('text-danger');
+    }
+    setupAttachment(entryFile, entryFileInfo);
+    setupAttachment(payrunFile, payrunFileInfo);
 
     // ===== ผู้ดูแลระบบ =====
     const ROLE_LABEL = { admin:'ผู้ดูแลระบบ', hr:'ฝ่ายบุคคล', finance:'การเงิน', lead:'หัวหน้าแผนก' };
@@ -3288,7 +3376,7 @@
           <td class="text-end fw-semibold">${baht(row.amount)}</td>
           <td class="text-secondary">${esc(row.method) || '-'}</td>
           <td class="text-secondary small">${esc(row.note) || '-'}</td>
-          <td class="pe-4 text-end"><button type="button" class="btn btn-sm btn-outline-secondary" data-delete-entry="${esc(row.id)}" title="ลบรายการ"><i class="bi bi-trash3"></i></button></td>
+          <td class="pe-4 text-end text-nowrap">${attachmentLink(row)}<button type="button" class="btn btn-sm btn-outline-secondary" data-delete-entry="${esc(row.id)}" title="ลบรายการ"><i class="bi bi-trash3"></i></button></td>
         </tr>`).join('') : emptyRow(8,'ยังไม่มีรายการเบิกหรือจ่ายเงินในช่วงนี้');
       } catch {
         setSummary(entryListSummary, 'ไม่สามารถเชื่อมต่อ API ได้', true);
@@ -3305,13 +3393,15 @@
           method: 'POST',
           headers: { 'Content-Type':'application/json' },
           body: JSON.stringify({ employeeId: entryEmployee.value, entryDate: entryDate.value, kind: entryKind.value,
-                                 amount: Number(entryAmount.value || 0), method: entryMethod.value, note: entryNote.value })
+                                 amount: Number(entryAmount.value || 0), method: entryMethod.value, note: entryNote.value,
+                                 attachment: await takeAttachment(entryFile) })
         });
         const result = await response.json().catch(() => ({}));
         if (!response.ok) { setSummary(entryFormSummary, result.error ?? 'บันทึกไม่สำเร็จ', true); return; }
-        setSummary(entryFormSummary, `บันทึก ${kindLabel(entryKind.value)} ${baht(result.amount)} บาท เรียบร้อย`);
+        setSummary(entryFormSummary, `บันทึก ${kindLabel(entryKind.value)} ${baht(result.amount)} บาท เรียบร้อย${result.has_attachment ? ' พร้อมไฟล์แนบ' : ''}`);
         entryAmount.value = '';
         entryNote.value = '';
+        clearAttachment(entryFile, entryFileInfo);
         await loadEntryList();
         await loadPayroll();
       } catch {
