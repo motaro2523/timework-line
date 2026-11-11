@@ -770,11 +770,16 @@
                 <h2 class="h5 fw-bold mb-0">รายการเบิกและจ่ายเงิน</h2>
                 <small class="text-secondary" id="entryListSummary">กำลังโหลดข้อมูล...</small>
               </div>
-              <select class="form-select form-select-sm" id="entryKindFilter" style="width:12rem">
-                <option value="">ทั้งเบิกและจ่าย</option>
-                <option value="advance">เฉพาะเบิกล่วงหน้า</option>
-                <option value="payment">เฉพาะจ่ายเงิน</option>
-              </select>
+              <div class="d-flex flex-wrap gap-2">
+                <select class="form-select form-select-sm" id="entryEmployeeFilter" style="width:13rem" aria-label="ดูรายการของพนักงาน">
+                  <option value="">พนักงานทุกคน</option>
+                </select>
+                <select class="form-select form-select-sm" id="entryKindFilter" style="width:12rem" aria-label="ประเภทรายการ">
+                  <option value="">ทั้งเบิกและจ่าย</option>
+                  <option value="advance">เฉพาะเบิกล่วงหน้า</option>
+                  <option value="payment">เฉพาะจ่ายเงิน</option>
+                </select>
+              </div>
             </div>
           </div>
           <div class="card-body p-0"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
@@ -1787,6 +1792,11 @@
         entryEmployee.innerHTML = employees.map(employee =>
           `<option value="${esc(employee.id)}">${esc(employee.employee_code)} ${esc(employee.name)}</option>`).join('');
         entryEmployee.value = previousEntryEmployee || (employees[0]?.id ?? '');
+        // ตัวกรองรายการรวมคนที่ปิดใช้งานแล้วด้วย เพราะยังมีประวัติเบิกจ่ายย้อนหลังให้ดู
+        const previousEntryFilter = entryEmployeeFilter.value;
+        entryEmployeeFilter.innerHTML = ['<option value="">พนักงานทุกคน</option>'].concat(employees.map(employee =>
+          `<option value="${esc(employee.id)}">${esc(employee.employee_code)} ${esc(employee.name)}${employee.active === false ? ' (ปิดใช้งาน)' : ''}</option>`)).join('');
+        entryEmployeeFilter.value = employees.some(employee => String(employee.id) === previousEntryFilter) ? previousEntryFilter : '';
         renderLeaveControls();
         loadPermissions();
         fillPayrunEmployees();
@@ -3256,14 +3266,18 @@
     async function loadEntryList() {
       try {
         const kind = entryKindFilter.value;
-        const rows = await fetch(`/api/payroll/entries?from=${payrollFrom.value}&to=${payrollTo.value}${kind ? `&kind=${kind}` : ''}`).then(r => r.json());
+        const person = entryEmployeeFilter.value;
+        const rows = await fetch(`/api/payroll/entries?from=${payrollFrom.value}&to=${payrollTo.value}${kind ? `&kind=${kind}` : ''}${person ? `&employeeId=${encodeURIComponent(person)}` : ''}`).then(r => r.json());
+        if (rows.error) { setSummary(entryListSummary, rows.error, true); entryTable.innerHTML = errorRow(8); return; }
         const advance = rows.filter(row => row.kind === 'advance').reduce((sum, row) => sum + row.amount, 0);
         const payment = rows.filter(row => row.kind === 'payment').reduce((sum, row) => sum + row.amount, 0);
         advStatAdvance.textContent = baht(advance);
         advStatPayment.textContent = baht(payment);
         advStatCount.textContent = `${rows.length} รายการ`;
+        // การ์ดตัวเลขด้านบนคิดจากรายการชุดเดียวกัน เลือกคนไหนก็เป็นยอดของคนนั้น
+        const personLabel = person ? entryEmployeeFilter.selectedOptions[0]?.textContent.replace(' (ปิดใช้งาน)', '') : '';
         setSummary(entryListSummary, `${formatDay(payrollFrom.value)} ถึง ${formatDay(payrollTo.value)}`
-          + ` · ทั้งหมด ${rows.length} รายการ`);
+          + (personLabel ? ` · เฉพาะ ${personLabel}` : '') + ` · ทั้งหมด ${rows.length} รายการ`);
         entryTable.innerHTML = rows.length ? rows.map(row => `<tr>
           <td class="ps-4 text-nowrap">${esc(formatDay(row.entry_date))}</td>
           <td class="fw-semibold">${esc(row.employee_code)}</td>
@@ -3342,6 +3356,7 @@
       entryKindPicker.querySelectorAll('button').forEach(item => item.classList.toggle('active', item === button));
     });
     entryKindFilter.addEventListener('change', loadEntryList);
+    entryEmployeeFilter.addEventListener('change', loadEntryList);
     payrollCsvBtn.addEventListener('click', downloadPayrollCsv);
 
     // dropdown พนักงานของแต่ละหน้าต้องขึ้นแค่คนในกลุ่มที่เลือกไว้ในหน้านั้น

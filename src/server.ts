@@ -2346,20 +2346,23 @@ app.post<{ Body: { from?: string; to?: string; employeeId?: string; departmentId
 // ===== การเบิกเงินและการจ่ายเงิน =====
 const PAYROLL_KINDS = ['advance', 'payment'];
 
-app.get<{ Querystring: { from?: string; to?: string; kind?: string } }>('/api/payroll/entries', async (request, reply) => {
+app.get<{ Querystring: { from?: string; to?: string; kind?: string; employeeId?: string } }>('/api/payroll/entries', async (request, reply) => {
   const from = parseIsoDate((request.query.from ?? '').trim());
   const to = parseIsoDate((request.query.to ?? '').trim());
   if (from.error || to.error) return reply.code(400).send({ error: from.error ?? to.error });
   const kind = (request.query.kind ?? '').trim();
   if (kind && !PAYROLL_KINDS.includes(kind)) return reply.code(400).send({ error: 'ประเภทรายการต้องเป็น advance หรือ payment' });
+  const employeeFilter = parseFilterId(request.query.employeeId);
+  if (employeeFilter.error) return reply.code(400).send({ error: employeeFilter.error });
   const { rows } = await db.query(`
     SELECT p.id, p.employee_id, e.employee_code, e.name,
            to_char(p.entry_date, 'YYYY-MM-DD') AS entry_date,
            p.kind, p.amount::float8 AS amount, p.method, p.note
     FROM payroll_entries p JOIN employees e ON e.id = p.employee_id
     WHERE p.entry_date BETWEEN $1::date AND $2::date AND ($3 = '' OR p.kind = $3)
+      AND ($4 = '' OR p.employee_id = NULLIF($4, '')::bigint)
     ORDER BY p.entry_date DESC, p.id DESC
-  `, [from.value, to.value, kind]);
+  `, [from.value, to.value, kind, employeeFilter.value]);
   return rows;
 });
 

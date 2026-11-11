@@ -177,7 +177,7 @@
 | PUT | `/api/ot/approve` | อนุมัติหรือแก้นาที OT ของวันนั้น |
 | DELETE | `/api/ot/approve/:employeeId/:workDate` | ถอนการอนุมัติ |
 | POST | `/api/ot/approve/bulk` | อนุมัติทุกวันที่มี OT ในช่วงด้วยคำสั่งเดียว |
-| GET | `/api/payroll/entries?from=&to=&kind=` | รายการเบิกและจ่ายเงิน |
+| GET | `/api/payroll/entries?from=&to=&kind=&employeeId=` | รายการเบิกและจ่ายเงิน กรองรายคนได้ด้วย `employeeId` |
 | POST | `/api/payroll/entries` | บันทึกการเบิกหรือการจ่ายเงิน |
 | DELETE | `/api/payroll/entries/:id` | ลบรายการเบิกหรือจ่ายเงิน |
 | GET | `/api/payroll/entries/:id/allocations` | การจ่ายครั้งนั้นไปปิดรายการไหนบ้าง |
