@@ -2472,7 +2472,31 @@ app.delete<{ Params: { id: string } }>('/api/payroll/entries/:id', async (reques
 // ===== คำนวณค่าจ้างตามช่วงวันที่ =====
 // รวมสถิติการทำงานใน SQL แล้วคิดเงินใน TypeScript เพื่อให้อ่านสูตรได้ชัดและคืนที่มาของทุกยอด
 // ใช้ร่วมกันระหว่างหน้าแอดมินกับหน้า LIFF ของพนักงาน จะได้ตัวเลขชุดเดียวกันเสมอ
+// ลูกจ้างรายเดือนได้เงินเดือนเต็มต่อเดือนปฏิทิน ช่วงที่ข้ามหลายเดือนจึงต้องคิดทีละเดือนแล้วรวมกัน
+// (เคยคิดทั้งช่วงในครั้งเดียว ยอดสะสมตั้งแต่เริ่มใช้ระบบเลยได้เงินเดือนแค่เดือนเดียว ไม่ว่าจะผ่านไปกี่เดือน)
+// ลูกจ้างรายวันคิดตามวันอยู่แล้ว ผลรวมรายเดือนจึงเท่ากับการคิดทั้งช่วงทุกบาท
+const PAYROLL_SUM_FIELDS = ['scheduled_days', 'worked_days', 'absent_days', 'leave_days', 'late_minutes', 'ot_minutes',
+  'ot_paid_minutes', 'ot_pending_minutes', 'worked_minutes'] as const;
+const PAYROLL_MONEY_FIELDS = ['advance_total', 'payment_total', 'approved_expense', 'base_pay', 'ot_pay',
+  'absent_deduct', 'late_deduct', 'net_pay', 'balance'] as const;
+
 async function computePayroll(from: string, to: string, employeeId: string, departmentId: string) {
+  if (from.slice(0, 7) === to.slice(0, 7)) return computePayrollSegment(from, to, employeeId, departmentId);
+  const merged = new Map<string, Awaited<ReturnType<typeof computePayrollSegment>>[number]>();
+  for (let start = from; start <= to; start = new Date(Date.parse(`${monthLastDay(start)}T00:00:00Z`) + 86400000).toISOString().slice(0, 10)) {
+    const end = monthLastDay(start) < to ? monthLastDay(start) : to;
+    for (const row of await computePayrollSegment(start, end, employeeId, departmentId)) {
+      const key = String(row.employee_id);
+      const total = merged.get(key);
+      if (!total) { merged.set(key, { ...row }); continue; }
+      for (const field of PAYROLL_SUM_FIELDS) total[field] = Number(total[field]) + Number(row[field]);
+      for (const field of PAYROLL_MONEY_FIELDS) total[field] = round2(Number(total[field]) + Number(row[field]));
+    }
+  }
+  return [...merged.values()];
+}
+
+async function computePayrollSegment(from: string, to: string, employeeId: string, departmentId: string) {
   const { rows } = await db.query(`
     WITH days AS (
       SELECT generate_series($1::date, $2::date, INTERVAL '1 day')::date AS work_date
