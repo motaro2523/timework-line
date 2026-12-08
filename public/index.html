@@ -157,8 +157,8 @@
         <a class="nav-link" href="#reports" data-page="reports"><i class="bi bi-file-earmark-bar-graph me-2"></i><span class="nav-text">รายงาน</span></a>
         <div class="nav-group-label">การเงิน</div>
         <a class="nav-link" href="#pay" data-page="pay"><i class="bi bi-cash-coin me-2"></i><span class="nav-text">เงินค่าตอบแทน</span></a>
+        <a class="nav-link" href="#payrun" data-page="payrun"><i class="bi bi-send-check me-2"></i><span class="nav-text">จ่ายเงินเดือน</span></a>
         <a class="nav-link" href="#advance" data-page="advance"><i class="bi bi-wallet2 me-2"></i><span class="nav-text">เงินที่เบิก</span></a>
-        <a class="nav-link" href="#payrun" data-page="payrun"><i class="bi bi-send-check me-2"></i><span class="nav-text">จ่ายเงิน</span></a>
         <a class="nav-link d-flex align-items-center" href="#expenses" data-page="expenses">
           <i class="bi bi-receipt me-2"></i><span class="nav-text">รายการค่าใช้จ่าย</span>
           <span class="badge rounded-pill ms-auto d-none" id="pendingExpenseBadge"
@@ -842,7 +842,7 @@
       <div id="view-payrun" class="d-none">
         <section class="table-card card mb-4">
           <div class="card-header bg-white border-0 pt-4 px-4">
-            <h2 class="h5 fw-bold mb-0">เลือกคนและวันตัดยอด</h2>
+            <h2 class="h5 fw-bold mb-0">เลือกพนักงาน</h2>
             <small class="text-secondary" id="payrunSummary">เลือกพนักงานเพื่อดูรายการที่ยังค้างจ่าย</small>
           </div>
           <div class="card-body px-4 pb-4">
@@ -852,7 +852,7 @@
                 <select class="form-select" id="payrunEmployee"></select>
               </div>
               <div class="col-lg-3">
-                <label class="form-label mb-1" for="payrunAsOf">คิดยอดถึงวันที่</label>
+                <label class="form-label mb-1" for="payrunAsOf">นับวันทำงานถึงวันที่</label>
                 <input class="form-control" type="date" id="payrunAsOf">
               </div>
               <div class="col-lg-5 d-flex align-items-end">
@@ -867,8 +867,8 @@
             <section class="table-card card mb-4">
               <div class="card-header bg-white border-0 pt-4 px-4 d-flex justify-content-between align-items-start flex-wrap gap-2">
                 <div>
-                  <h2 class="h5 fw-bold mb-0">รายการที่ยังค้างจ่าย</h2>
-                  <small class="text-secondary">ติ๊กรายการที่จะปิดรอบนี้ <strong>ใส่ยอดเต็มของรายการไว้ ไม่ต้องลดเอง</strong> ระบบหักเงินที่จ่ายไว้แล้วให้ในการ์ดขวา · แก้ยอดเฉพาะเมื่อตั้งใจจ่ายแค่บางส่วน</small>
+                  <h2 class="h5 fw-bold mb-0">เงินเดือนที่ยังค้างจ่าย</h2>
+                  <small class="text-secondary">ติ๊กเดือนที่จะจ่าย <strong>ระบบหักเงินเบิกของเดือนนั้นให้เอง</strong> · ต้องจ่ายเรียงจากเดือนเก่า ติ๊กเดือนไหน เดือนก่อนหน้าจะถูกติ๊กให้ด้วย · แก้ยอดได้เฉพาะเดือนล่าสุดที่เลือก เมื่อตั้งใจจ่ายแค่บางส่วน</small>
                 </div>
                 <div class="d-flex gap-2">
                   <button type="button" class="btn btn-outline-secondary btn-sm" id="payrunSelectAll">เลือกทั้งหมด</button>
@@ -877,12 +877,12 @@
               </div>
               <div class="card-body p-0"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
                 <thead class="table-light"><tr>
-                  <th class="ps-4" style="width:3rem"></th><th>รายการ</th>
-                  <th class="text-end">ยอดค้าง</th><th class="text-end pe-4" style="width:9rem">ปิดยอดรอบนี้</th>
+                  <th class="ps-4" style="width:3rem"></th><th>เดือน / รายการ</th>
+                  <th class="text-end">ค้างจ่าย</th><th class="text-end pe-4" style="width:9rem">จ่ายรอบนี้</th>
                 </tr></thead>
                 <tbody id="payrunTable"><tr><td colspan="4" class="text-center text-secondary py-4">เลือกพนักงานก่อน</td></tr></tbody>
               </table></div></div>
-              <div class="card-footer bg-white border-0 px-4 pb-4 pt-0"><small class="text-secondary"><i class="bi bi-info-circle me-1"></i>ค่าแรงคิดต่อจากวันที่จ่ายไปแล้วครั้งก่อน จึงไม่ซ้ำและไม่ขาดช่วง · ใบเสร็จขึ้นเป็นรายการของตัวเองหลังผู้ดูแลอนุมัติแล้ว · เงินเบิกล่วงหน้าขึ้นเป็นยอดติดลบเพื่อหักกลบในรอบเดียวกัน</small></div>
+              <div class="card-footer bg-white border-0 px-4 pb-4 pt-0"><small class="text-secondary"><i class="bi bi-info-circle me-1"></i>ค่าแรงแยกตามเดือนปฏิทิน เดือนปัจจุบันนับถึงวันที่เลือกด้านบน · ค้างจ่ายของแต่ละเดือน = ค่าแรงที่ยังไม่ได้จ่าย ลบเงินที่ให้เบิกในเดือนนั้น · ใบเสร็จที่อนุมัติแล้วแยกเป็นรายการของตัวเองด้านล่าง</small></div>
             </section>
           </div>
 
@@ -1455,7 +1455,7 @@
       reports:   { title:'รายงาน',       subtitle:'สรุปเวลาทำงาน สาย OT และการลา คิดตามกะ',      action:'none'     },
       pay:       { title:'เงินค่าตอบแทน',  subtitle:'ค่าแรง OT และยอดคงเหลือรอจ่ายของพนักงานทุกคน',  action:'none'     },
       advance:   { title:'เงินที่เบิก',     subtitle:'บันทึกเงินเบิกล่วงหน้าและการจ่ายเงินให้พนักงาน',   action:'none'     },
-      payrun:    { title:'จ่ายเงิน',        subtitle:'เลือกรายการที่จ่าย แล้วบันทึกการโอนหรือจ่ายสด',   action:'none'     },
+      payrun:    { title:'จ่ายเงินเดือน',   subtitle:'เลือกพนักงานและเดือนที่จะจ่าย ระบบหักเงินเบิกให้เอง แล้วบันทึกยอดที่โอนจริง', action:'none' },
       expenses:  { title:'รายการเงินค่าใช้จ่าย', subtitle:'ตรวจและอนุมัติรายการที่พนักงานส่งเข้ามาผ่าน LINE', action:'none' },
       settings:  { title:'ตั้งค่า',        subtitle:'แผนก ประเภทพนักงาน และวิธีจ่ายค่าตอบแทน',      action:'settings' },
       admins:    { title:'คำขอใช้งานและผู้ดูแลระบบ', subtitle:'อนุมัติแล้วผู้ขอจะเข้าสู่ระบบได้ทันที',  action:'none'     },
@@ -2583,7 +2583,7 @@
 
       ovOutstanding.innerHTML = todo.outstanding ? `<div class="d-flex justify-content-between align-items-end border-top pt-3 mt-3 gap-2">
         <div><div class="ov-sub">ยอดค้างจ่ายถึงวันนี้</div><div class="fs-4 fw-bold">฿${baht(todo.outstanding.total)}</div></div>
-        ${can('payrun') ? '<a class="ov-link text-nowrap" href="#payrun"><span class="d-none d-sm-inline">ไปหน้า</span>จ่ายเงิน <i class="bi bi-chevron-right"></i></a>' : ''}
+        ${can('payrun') ? '<a class="ov-link text-nowrap" href="#payrun"><span class="d-none d-sm-inline">ไปหน้า</span>จ่ายเงินเดือน <i class="bi bi-chevron-right"></i></a>' : ''}
       </div>` : '';
 
       const n = todo.notify;
@@ -2717,31 +2717,132 @@
     let payrunItems = [];
     let payrunCreditAvailable = 0;
 
-    const payrunPicked = () => [...payrunTable.querySelectorAll('input[data-pick]:checked')]
-      .map(box => {
+    // หนึ่งแถวต่อหนึ่งเดือน รวมค่าแรงที่ยังไม่จ่ายกับเงินเบิกของเดือนนั้น ติ๊กเดือนเดียวจบ ไม่ต้องไล่ติ๊กเงินเบิกทีละรายการ
+    let payrunMonths = [];
+    const round2c = value => Math.round(value * 100) / 100;
+    const thaiMonthLabel = month => new Intl.DateTimeFormat('th-TH', { month:'short', year:'2-digit' }).format(new Date(`${month}-01T00:00:00`));
+    const advanceTotalOf = month => round2c(month.advances.reduce((sum, item) => sum + item.amount, 0));
+
+    function buildPayrunMonths(items) {
+      const byMonth = new Map();
+      const monthOf = key => {
+        if (!byMonth.has(key)) byMonth.set(key, { month: key, wage: null, advances: [] });
+        return byMonth.get(key);
+      };
+      for (const item of items) {
+        if (item.source === 'wage' && item.month && !item.locked && !item.blocked) monthOf(item.month).wage = item;
+        if (item.source === 'advance' && item.month) monthOf(item.month).advances.push(item);
+      }
+      return [...byMonth.values()].sort((a, b) => a.month.localeCompare(b.month))
+        .map(month => ({ ...month, net: round2c((month.wage?.amount ?? 0) + advanceTotalOf(month)) }));
+    }
+
+    // เดือนที่ติ๊กไว้ และยอดของเดือนล่าสุดที่แก้ได้ แปลงเป็นรายการที่เซิร์ฟเวอร์รู้จัก
+    function payrunSelection() {
+      const picked = [];
+      let error = '';
+      const rows = [...payrunTable.querySelectorAll('tr[data-month]')].filter(row => row.querySelector('[data-pick-month]').checked);
+      for (const row of rows) {
+        const month = payrunMonths.find(item => item.month === row.dataset.month);
+        const advanceTotal = advanceTotalOf(month);
+        const amount = Number(row.querySelector('[data-amount]').value);
+        for (const advance of month.advances) picked.push({ key: advance.key, amount: advance.amount });
+        if (!month.wage) continue;
+        const wagePart = round2c(amount - advanceTotal);
+        if (!Number.isFinite(amount) || wagePart < -0.004 || wagePart > month.wage.amount + 0.004) {
+          error = `ยอดจ่ายของเดือน ${thaiMonthLabel(month.month)} ต้องอยู่ระหว่าง ${baht(advanceTotal)} ถึง ${baht(month.net)}`;
+          continue;
+        }
+        if (wagePart > 0.004) picked.push({ key: month.wage.key, amount: wagePart });
+      }
+      const expenses = [...payrunTable.querySelectorAll('tr[data-key] input[data-pick]:checked')].map(box => {
         const row = box.closest('tr[data-key]');
-        const field = row.querySelector('input[data-amount]');
-        return { key: row.dataset.key, amount: Number(field.value) };
+        return { key: row.dataset.key, amount: Number(row.querySelector('input[data-amount]').value) };
       });
+      return { picked: picked.concat(expenses), months: rows.length, expenses: expenses.length, error };
+    }
+    const payrunPicked = () => payrunSelection().picked;
+
+    // ติ๊กเดือนไหน เดือนก่อนหน้าถูกติ๊กด้วย เอาออกเดือนไหน เดือนหลังจากนั้นถูกเอาออกด้วย
+    // แก้ยอดได้แค่เดือนล่าสุดที่ติ๊ก เดือนอื่นใช้ยอดเต็มเสมอ
+    function syncPayrunMonths(changed) {
+      const rows = [...payrunTable.querySelectorAll('tr[data-month]')];
+      const index = changed ? rows.indexOf(changed.closest('tr')) : -1;
+      rows.forEach((row, position) => {
+        const box = row.querySelector('[data-pick-month]');
+        if (changed && changed.checked && position < index) box.checked = true;
+        if (changed && !changed.checked && position > index) box.checked = false;
+      });
+      const checked = rows.filter(row => row.querySelector('[data-pick-month]').checked);
+      const last = checked[checked.length - 1];
+      for (const row of rows) {
+        const month = payrunMonths.find(item => item.month === row.dataset.month);
+        const input = row.querySelector('[data-amount]');
+        const editable = row === last && Boolean(month.wage);
+        if (!editable) input.value = month.net;
+        input.disabled = !editable;
+      }
+    }
 
     // ต้องคิดแบบเดียวกับเซิร์ฟเวอร์ เงินที่จ่ายไว้แล้วหักได้เฉพาะรายการที่เป็นบวก
     function renderPayrunTotal() {
-      const picked = payrunPicked();
+      const { picked, months, expenses, error } = payrunSelection();
       const valid = picked.filter(item => Number.isFinite(item.amount));
       const total = valid.reduce((sum, item) => sum + item.amount, 0);
       const positive = valid.filter(item => item.amount > 0).reduce((sum, item) => sum + item.amount, 0);
       const creditUsed = Math.min(payrunCreditAvailable, positive);
       const transfer = Math.round((total - creditUsed) * 100) / 100;
+      const chosen = [months ? `เงินเดือน ${months} เดือน` : '', expenses ? `ค่าใช้จ่าย ${expenses} รายการ` : ''].filter(Boolean).join(' · ');
       payrunPickedTotal.textContent = baht(total);
       payrunCredit.textContent = creditUsed ? `−${baht(creditUsed)}` : baht(0);
       payrunTotal.textContent = baht(Math.max(0, transfer));
-      payrunCount.textContent = !picked.length ? 'ยังไม่ได้เลือกรายการ'
-        : transfer <= 0 ? `เลือกไว้ ${picked.length} รายการ · จ่ายไว้ครบแล้ว ไม่ต้องโอนเพิ่ม`
-        : `เลือกไว้ ${picked.length} รายการ`;
-      payrunSaveBtn.disabled = !picked.length || !(total > 0) || transfer < 0;
+      payrunCount.textContent = error ? error
+        : !chosen ? 'ยังไม่ได้เลือกเดือนหรือรายการ'
+        : transfer <= 0 ? `เลือก ${chosen} · จ่ายไว้ครบแล้ว ไม่ต้องโอนเพิ่ม`
+        : `เลือก ${chosen}`;
+      payrunCount.classList.toggle('text-danger', Boolean(error));
+      payrunSaveBtn.disabled = Boolean(error) || !picked.length || !(total > 0) || transfer < 0;
       payrunSaveBtn.innerHTML = transfer <= 0 && picked.length
         ? '<i class="bi bi-check2-all me-1"></i>บันทึกว่าจ่ายครบแล้ว'
         : '<i class="bi bi-send-check me-1"></i>บันทึกการจ่าย';
+    }
+
+    function renderPayrunRows() {
+      const blocked = payrunItems.filter(item => item.blocked);
+      const expenses = payrunItems.filter(item => item.source === 'expense');
+      const locked = payrunItems.filter(item => item.locked);
+      const advanceLine = advance => `<div class="d-flex justify-content-between gap-3"><span>เบิก ${esc(formatDay(advance.date))}${advance.detail ? ` · ${esc(advance.detail)}` : ''}</span><span class="text-danger">${baht(advance.amount)}</span></div>`;
+      const monthRow = month => {
+        const advanceTotal = advanceTotalOf(month);
+        const parts = [month.wage ? esc(month.wage.detail) : (blocked.length ? 'คิดค่าแรงไม่ได้' : 'ค่าแรงเดือนนี้จ่ายครบแล้ว')];
+        if (month.advances.length) parts.push(`เบิกไปแล้ว <span class="text-danger">${baht(advanceTotal)}</span> <a href="#" data-toggle-advances>(${month.advances.length} รายการ)</a>`);
+        return `<tr data-month="${esc(month.month)}">
+          <td class="ps-4"><input class="form-check-input" type="checkbox" data-pick-month aria-label="จ่ายเงินเดือน ${esc(thaiMonthLabel(month.month))}"></td>
+          <td>
+            <div class="fw-semibold">เงินเดือน ${esc(thaiMonthLabel(month.month))}</div>
+            <div class="small text-secondary">${parts.join(' · ')}</div>
+            <div class="small text-secondary border-start ps-2 mt-1 d-none" data-advance-list>${month.advances.map(advanceLine).join('')}</div>
+          </td>
+          <td class="text-end fw-semibold ${month.net < 0 ? 'text-danger' : ''}">${baht(month.net)}</td>
+          <td class="pe-4"><input class="form-control form-control-sm text-end" type="number" step="0.01" data-amount value="${month.net}" disabled></td>
+        </tr>`;
+      };
+      const itemRow = item => `<tr data-key="${esc(item.key)}">
+          <td class="ps-4">${item.blocked || item.locked ? '' : '<input class="form-check-input" type="checkbox" data-pick>'}</td>
+          <td>
+            <div class="${item.blocked ? 'text-danger' : 'fw-semibold'}">${esc(item.label)}</div>
+            ${item.detail ? `<div class="small text-secondary">${esc(item.detail)}</div>` : ''}
+          </td>
+          <td class="text-end ${item.amount < 0 ? 'text-danger' : ''}">${item.blocked ? dash : baht(item.amount)}</td>
+          <td class="pe-4">${item.blocked || item.locked ? '<span class="text-secondary small">หักออกแล้ว</span>' :
+            `<input class="form-control form-control-sm text-end" type="number" step="0.01" data-amount value="${item.amount}">`}</td>
+        </tr>`;
+      const section = title => `<tr class="table-light"><td colspan="4" class="ps-4 small fw-semibold text-secondary">${title}</td></tr>`;
+      const html = blocked.map(itemRow).join('')
+        + payrunMonths.map(monthRow).join('')
+        + (expenses.length ? section('ค่าใช้จ่ายที่อนุมัติแล้ว (คืนเงินที่พนักงานสำรองจ่าย)') + expenses.map(itemRow).join('') : '')
+        + (locked.length ? section('เงินที่จ่ายไว้ก่อนแล้ว ระบบหักให้อัตโนมัติ') + locked.map(itemRow).join('') : '');
+      payrunTable.innerHTML = html || emptyRow(4, 'ไม่มีรายการค้างจ่าย');
     }
 
     // เติมรายชื่อใหม่ทุกครั้ง เพราะหน้านี้อาจถูกเปิดก่อนรายชื่อพนักงานโหลดเสร็จ
@@ -2772,29 +2873,42 @@
         if (data.error) { setSummary(payrunSummary, data.error, true); payrunTable.innerHTML = errorRow(4); return; }
         payrunItems = data.items ?? [];
         payrunCreditAvailable = Number(data.credit ?? 0);
-        const total = payrunItems.reduce((sum, item) => sum + item.amount, 0);
-        setSummary(payrunSummary, payrunItems.length
-          ? `ค้างจ่ายรวม ${baht(total)} บาท จาก ${payrunItems.length} รายการ`
+        payrunMonths = buildPayrunMonths(payrunItems);
+        const expenseItems = payrunItems.filter(item => item.source === 'expense');
+        const total = round2c(payrunMonths.reduce((sum, month) => sum + month.net, 0)
+          + expenseItems.reduce((sum, item) => sum + item.amount, 0) - payrunCreditAvailable);
+        setSummary(payrunSummary, payrunMonths.length || expenseItems.length
+          ? `ค้างจ่ายรวม ${baht(total)} บาท`
+            + (payrunMonths.length ? ` · เงินเดือน ${payrunMonths.length} เดือน` : '')
+            + (expenseItems.length ? ` · ค่าใช้จ่าย ${expenseItems.length} รายการ` : '')
           : 'ไม่มีรายการค้างจ่าย');
         payrunPaidThrough.textContent = data.credit > 0
           ? `มีเงินที่จ่ายไว้แล้ว ${baht(data.credit)} บาท ระบบจะหักให้อัตโนมัติ`
           : '';
-        payrunTable.innerHTML = payrunItems.length ? payrunItems.map(item => `<tr data-key="${esc(item.key)}">
-          <td class="ps-4">${item.blocked || item.locked ? '' : `<input class="form-check-input" type="checkbox" data-pick>`}</td>
-          <td>
-            <div class="${item.blocked ? 'text-danger' : 'fw-semibold'}">${esc(item.label)}</div>
-            ${item.detail ? `<div class="small text-secondary">${esc(item.detail)}</div>` : ''}
-          </td>
-          <td class="text-end ${item.amount < 0 ? 'text-danger' : ''}">${item.blocked ? dash : baht(item.amount)}</td>
-          <td class="pe-4">${item.blocked || item.locked ? '<span class="text-secondary small">หักออกแล้ว</span>' :
-            `<input class="form-control form-control-sm text-end" type="number" step="0.01" data-amount value="${item.amount}">`}</td>
-        </tr>`).join('') : emptyRow(4, 'ไม่มีรายการค้างจ่าย');
+        renderPayrunRows();
+        syncPayrunMonths();
         renderPayrunTotal();
         await loadPayrunHistory(employeeId);
       } catch {
         setSummary(payrunSummary, 'ไม่สามารถเชื่อมต่อ API ได้', true);
         payrunTable.innerHTML = errorRow(4);
       }
+    }
+
+    // ค่าแรงแสดงทีละเดือน เงินเบิกและค่าใช้จ่ายรวมเป็นก้อนเดียว กดดูรายการย่อยได้ ไม่ต้องไล่อ่านทีละบรรทัด
+    function historyParts(parts) {
+      const line = part => `<div>${esc(part.label)} <span class="text-secondary">${baht(part.amount)}</span></div>`;
+      const group = (items, title) => {
+        if (!items.length) return '';
+        if (items.length === 1) return line(items[0]);
+        const sum = items.reduce((total, part) => total + part.amount, 0);
+        return `<details><summary>${title} ${items.length} รายการ <span class="text-secondary">${baht(sum)}</span></summary>
+          <div class="ps-3 border-start">${items.map(line).join('')}</div></details>`;
+      };
+      return parts.filter(part => part.source === 'wage').map(line).join('')
+        + group(parts.filter(part => part.source === 'advance'), 'หักเงินเบิกล่วงหน้า')
+        + group(parts.filter(part => part.source === 'expense'), 'ค่าใช้จ่าย')
+        + parts.filter(part => !['wage', 'advance', 'expense'].includes(part.source)).map(line).join('');
     }
 
     async function loadPayrunHistory(employeeId) {
@@ -2809,8 +2923,7 @@
           const parts = Array.isArray(details[index]) ? details[index] : [];
           return `<tr>
             <td class="ps-4 text-nowrap">${esc(formatDay(row.entry_date))}</td>
-            <td class="small">${parts.length
-              ? parts.map(part => `<div>${esc(part.label)} <span class="text-secondary">${baht(part.amount)}</span></div>`).join('')
+            <td class="small">${parts.length ? historyParts(parts)
               : `<span class="text-secondary">${esc(row.note) || 'บันทึกก่อนมีหน้านี้ จึงไม่รู้ว่าจ่ายค่าอะไร'}</span>`}</td>
             <td class="text-nowrap">${esc(row.method) || dash}${row.has_attachment ? `<span class="ms-2">${attachmentLink(row)}</span>` : ''}</td>
             <td class="text-end pe-4 fw-semibold">${baht(row.amount)}</td>
@@ -2823,14 +2936,26 @@
 
     payrunEmployee.addEventListener('change', loadPayrun);
     payrunAsOf.addEventListener('change', loadPayrun);
-    payrunTable.addEventListener('change', renderPayrunTotal);
+    payrunTable.addEventListener('change', event => {
+      const monthBox = event.target.closest('[data-pick-month]');
+      if (monthBox) syncPayrunMonths(monthBox);
+      renderPayrunTotal();
+    });
     payrunTable.addEventListener('input', event => { if (event.target.matches('[data-amount]')) renderPayrunTotal(); });
+    payrunTable.addEventListener('click', event => {
+      const toggle = event.target.closest('[data-toggle-advances]');
+      if (!toggle) return;
+      event.preventDefault();
+      toggle.closest('td').querySelector('[data-advance-list]').classList.toggle('d-none');
+    });
     payrunSelectAll.addEventListener('click', () => {
-      payrunTable.querySelectorAll('input[data-pick]').forEach(box => { box.checked = true; });
+      payrunTable.querySelectorAll('input[data-pick], input[data-pick-month]').forEach(box => { box.checked = true; });
+      syncPayrunMonths();
       renderPayrunTotal();
     });
     payrunClearAll.addEventListener('click', () => {
-      payrunTable.querySelectorAll('input[data-pick]').forEach(box => { box.checked = false; });
+      payrunTable.querySelectorAll('input[data-pick], input[data-pick-month]').forEach(box => { box.checked = false; });
+      syncPayrunMonths();
       renderPayrunTotal();
     });
 

@@ -296,6 +296,14 @@ const round2 = (value: number) => Math.round(value * 100) / 100;
 const formatThaiDay = (iso: string) =>
   new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', year: '2-digit', timeZone: 'Asia/Bangkok' })
     .format(new Date(`${iso}T00:00:00Z`));
+const formatThaiMonth = (iso: string) =>
+  new Intl.DateTimeFormat('th-TH', { month: 'short', year: '2-digit', timeZone: 'Asia/Bangkok' })
+    .format(new Date(`${iso.slice(0, 7)}-01T00:00:00Z`));
+// วันสุดท้ายของเดือนของวันที่ iso เช่น 2026-11-15 → 2026-11-30
+const monthLastDay = (iso: string) => {
+  const [year, month] = iso.split('-').map(Number);
+  return new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
+};
 const formatThaiRange = (from: string, to: string) =>
   from === to ? formatThaiDay(from) : `${formatThaiDay(from)} ถึง ${formatThaiDay(to)}`;
 
@@ -703,31 +711,48 @@ async function outstandingItems(employeeId: string, asOf: string) {
   const ledgerFrom = await ledgerStartDate();
   const items: Record<string, unknown>[] = [];
   if (ledgerFrom <= asOf) {
-    const payroll = await computePayroll(ledgerFrom, asOf, employeeId, '');
-    const row = payroll[0];
-    if (row && row.has_type) {
-      const earned = round2(row.base_pay + row.ot_pay - row.absent_deduct - row.late_deduct);
+    // แตกค่าแรงเป็นรายเดือน ผู้ดูแลคิดเป็นเงินเดือนของแต่ละเดือน ไม่ใช่ยอดสะสมก้อนเดียว
+    // ค่าแรงที่จ่ายไปแล้วทั้งหมดถูกนับปิดเดือนเก่าสุดก่อน ยอดรวมจึงเท่ากับวิธีเดิมทุกบาท
+    // และหน้าจ่ายเงินเดือนบังคับให้จ่ายเรียงจากเดือนเก่า จ่ายบางส่วนได้แค่เดือนล่าสุดที่เลือก การนับแบบนี้จึงตรงกับป้ายของการจ่าย
+    const months: { month: string; from: string; to: string; earned: number; days: number }[] = [];
+    let blocked = false;
+    for (let start = `${ledgerFrom.slice(0, 7)}-01`; start <= asOf; start = new Date(Date.parse(`${monthLastDay(start)}T00:00:00Z`) + 86400000).toISOString().slice(0, 10)) {
+      const from = start < ledgerFrom ? ledgerFrom : start;
+      const to = monthLastDay(start) < asOf ? monthLastDay(start) : asOf;
+      const row = (await computePayroll(from, to, employeeId, ''))[0];
+      if (!row) break;
+      if (!row.has_type) { blocked = true; break; }
+      months.push({ month: start.slice(0, 7), from, to, days: row.worked_days,
+        earned: round2(row.base_pay + row.ot_pay - row.absent_deduct - row.late_deduct) });
+    }
+    if (blocked) {
+      items.push({ key: 'wage:none', source: 'wage', amount: 0, blocked: true,
+        label: 'ยังกำหนดประเภทพนักงานไม่ครบ จึงคิดค่าแรงไม่ได้', detail: '', wage_from: ledgerFrom, wage_to: asOf });
+    } else {
       const allocatedRow = await db.query(`
         SELECT COALESCE(SUM(a.amount), 0)::float8 AS paid
         FROM payment_allocations a JOIN payroll_entries p ON p.id = a.payment_id
         WHERE p.employee_id = $1 AND a.source = 'wage'`, [employeeId]);
-      const paid = round2(Number(allocatedRow.rows[0].paid));
-      const remaining = round2(earned - paid);
-      if (Math.abs(remaining) >= 0.01) {
+      let paidLeft = round2(Number(allocatedRow.rows[0].paid));
+      for (const month of months) {
+        const applied = round2(Math.min(Math.max(month.earned, 0), paidLeft));
+        paidLeft = round2(paidLeft - applied);
+        const remaining = round2(month.earned - applied);
+        if (remaining < 0.01) continue;
+        const money = (value: number) => value.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         items.push({
-          key: `wage:${asOf}`, source: 'wage', amount: remaining,
-          locked: remaining < 0,
-          label: remaining > 0
-            ? `ค่าแรงและ OT ค้างจ่าย ถึง ${formatThaiDay(asOf)}`
-            : `จ่ายค่าแรงเกินไปแล้ว ถึง ${formatThaiDay(asOf)}`,
-          detail: `ทำได้ ${earned.toLocaleString('th-TH', { minimumFractionDigits: 2 })} · จ่ายแล้ว ${paid.toLocaleString('th-TH', { minimumFractionDigits: 2 })} `
-            + `· ทำงาน ${row.worked_days} วัน ตั้งแต่ ${formatThaiDay(ledgerFrom)}`,
-          wage_from: ledgerFrom, wage_to: asOf
+          key: `wage:${month.month}`, source: 'wage', month: month.month, amount: remaining,
+          label: `ค่าแรงและ OT เดือน ${formatThaiMonth(month.from)}`,
+          detail: `ทำงาน ${month.days} วัน · ค่าแรง ${money(month.earned)}${applied > 0 ? ` · จ่ายไปแล้ว ${money(applied)}` : ''}`,
+          worked_days: month.days, earned: month.earned, paid: applied,
+          wage_from: month.from, wage_to: month.to
         });
       }
-    } else if (row) {
-      items.push({ key: 'wage:none', source: 'wage', amount: 0, blocked: true,
-        label: 'ยังกำหนดประเภทพนักงานไม่ครบ จึงคิดค่าแรงไม่ได้', detail: '', wage_from: ledgerFrom, wage_to: asOf });
+      // ค่าแรงที่จ่ายเกินกว่าที่ทำได้ทั้งหมด หักกลบไม่ได้ แค่แจ้งให้เห็น
+      if (paidLeft >= 0.01) {
+        items.push({ key: 'wage:over', source: 'wage', amount: -paidLeft, locked: true,
+          label: `จ่ายค่าแรงเกินไปแล้ว ถึง ${formatThaiDay(asOf)}`, detail: '', wage_from: ledgerFrom, wage_to: asOf });
+      }
     }
   }
 
@@ -744,6 +769,7 @@ async function outstandingItems(employeeId: string, asOf: string) {
     if (remaining <= 0) continue;
     items.push({
       key: `expense:${row.id}`, source: 'expense', expense_id: String(row.id), amount: remaining,
+      date: row.claim_date, month: row.claim_date.slice(0, 7),
       label: `ค่าใช้จ่าย ${row.category} ${formatThaiDay(row.claim_date)}`,
       detail: row.detail ?? ''
     });
@@ -761,6 +787,7 @@ async function outstandingItems(employeeId: string, asOf: string) {
     if (remaining <= 0) continue;
     items.push({
       key: `advance:${row.id}`, source: 'advance', advance_id: String(row.id), amount: -remaining,
+      date: row.entry_date, month: row.entry_date.slice(0, 7), full_amount: row.amount,
       label: `หักเงินเบิกล่วงหน้า ${formatThaiDay(row.entry_date)}`,
       detail: row.note ?? ''
     });
@@ -839,7 +866,7 @@ app.post<{ Body: { employeeId?: string; payDate?: string; asOf?: string; method?
   const available = new Map(outstanding.items.map(item => [item.key as string, item]));
 
   const prepared: { source: string; expenseId: string | null; advanceId: string | null;
-    wageFrom: string | null; wageTo: string | null; amount: number; label: string }[] = [];
+    wageFrom: string | null; wageTo: string | null; amount: number; label: string; month: string | null; full: number }[] = [];
   for (const item of items) {
     const found = available.get(String(item.key ?? ''));
     if (!found) return reply.code(409).send({ error: 'รายการค้างเปลี่ยนไประหว่างที่เปิดหน้านี้ เช่นมีคนบันทึกจ่ายหรือลบรายการไปแล้ว กรุณาเลือกพนักงานใหม่อีกครั้งเพื่อโหลดรายการล่าสุด' });
@@ -864,8 +891,26 @@ app.post<{ Body: { employeeId?: string; payDate?: string; asOf?: string; method?
       wageFrom: found.wage_from ? String(found.wage_from) : null,
       wageTo: found.wage_to ? String(found.wage_to) : null,
       amount: round2(requested),
-      label: String(found.label).slice(0, 160)
+      // จ่ายค่าแรงไม่เต็มเดือน ป้ายในประวัติต้องบอกว่าเป็นบางส่วน
+      label: (found.source === 'wage' && requested < full - 0.004 ? `${found.label} (บางส่วน)` : String(found.label)).slice(0, 160),
+      month: found.month ? String(found.month) : null,
+      full
     });
+  }
+  // ค่าแรงที่จ่ายไปแล้วถูกนับปิดเดือนเก่าสุดก่อน จึงต้องจ่ายเรียงเดือน ไม่อย่างนั้นป้ายของการจ่ายจะไม่ตรงกับเดือนที่ถูกนับปิดจริง
+  const wageMonths = outstanding.items.filter(item => item.source === 'wage' && item.month).map(item => String(item.month));
+  const pickedMonths = items.map(item => String(item.key ?? '')).filter(key => /^wage:\d{4}-\d{2}$/.test(key))
+    .map(key => key.slice(5)).sort();
+  if (pickedMonths.some((month, index) => month !== wageMonths[index])) {
+    const first = outstanding.items.find(item => item.key === `wage:${wageMonths[0]}`);
+    return reply.code(400).send({ error: `ต้องจ่ายเรียงจากเดือนที่เก่าที่สุดก่อน คือ ${String(first?.label ?? '')}` });
+  }
+  const lastMonth = pickedMonths[pickedMonths.length - 1];
+  for (const item of prepared) {
+    if (item.source !== 'wage' || !item.month || item.month === lastMonth) continue;
+    if (Math.abs(item.amount - item.full) > 0.004) {
+      return reply.code(400).send({ error: 'จ่ายบางส่วนได้เฉพาะเดือนล่าสุดที่เลือก เดือนก่อนหน้าต้องจ่ายเต็ม' });
+    }
   }
   const total = round2(prepared.reduce((sum, item) => sum + item.amount, 0));
   if (total <= 0) return reply.code(400).send({ error: 'ยอดรวมที่จ่ายต้องมากกว่า 0 บาท' });
